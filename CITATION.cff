@@ -6,7 +6,15 @@ version: "1.0.0"
 date-released: "2026-12-07"
 license: Apache-2.0
 repository-code: "https://github.com/xccElephant/zfc-forcing-lean"
-url: "https://github.com/xccElephant/zfc-forcing-lean"
+url: "https://doi.org/10.5281/zenodo.24947274"
+doi: "10.5281/zenodo.24947274"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24947274"
+    description: "Zenodo archival Version DOI (v1.0.0)"
+  - type: doi
+    value: "10.5281/zenodo.24947273"
+    description: "Zenodo Concept DOI (all versions)"
 authors:
   - family-names: "Xiang"
     given-names: "Chucheng"
@@ -42,8 +50,15 @@ preferred-citation:
       orcid: "https://orcid.org/0009-0000-3310-5528"
   year: 2026
   month: 12
-  url: "https://aixiv.online/abs/2612.02563"
+  doi: "10.5281/zenodo.24947274"
+  url: "https://doi.org/10.5281/zenodo.24947274"
   identifiers:
+    - type: doi
+      value: "10.5281/zenodo.24947274"
+      description: "Zenodo Version DOI (v1.0.0)"
+    - type: doi
+      value: "10.5281/zenodo.24947273"
+      description: "Zenodo Concept DOI (all versions)"
     - type: url
       value: "https://aixiv.online/abs/2612.02563"
       description: "aiXiv preprint (aiXiv:2612.02563)"

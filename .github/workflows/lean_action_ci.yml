@@ -1,0 +1,55 @@
+name: Lean Action CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Erdos1127
+            lib: Erdos1127
+            audit: Audit1127
+          - name: Erdos623
+            lib: Erdos623
+            audit: Audit623
+          - name: Erdos474
+            lib: Erdos474
+            audit: Audit474
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+
+      - name: Build ${{ matrix.lib }} and ${{ matrix.audit }} with --wfail
+        run: lake --wfail build ${{ matrix.lib }} ${{ matrix.audit }}
+
+      - name: Scan for forbidden shortcut tokens
+        run: |
+          if grep -rnE '(^|\s)(sorry|admit|native_decide)\b|^\s*(noncomputable\s+|private\s+|protected\s+)?axiom\b' \
+            "${{ matrix.lib }}.lean" "${{ matrix.audit }}.lean" "${{ matrix.lib }}/"; then
+            echo "Forbidden shortcut token found in ${{ matrix.lib }}!"
+            exit 1
+          fi
+
+      - name: Run statement and axiom audit (${{ matrix.audit }})
+        run: lake env lean "${{ matrix.audit }}.lean"
+
+      - name: Kernel replay ${{ matrix.lib }} (--fresh)
+        run: lake env leanchecker --fresh "${{ matrix.lib }}"
+
+      - name: Kernel replay ${{ matrix.audit }} (--fresh)
+        run: lake env leanchecker --fresh "${{ matrix.audit }}"

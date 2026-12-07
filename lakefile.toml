@@ -1,0 +1,30 @@
+name = "ZFCForcingLean"
+defaultTargets = ["Erdos1127", "Audit1127", "Erdos623", "Audit623", "Erdos474", "Audit474"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "Erdos1127"
+
+[[lean_lib]]
+name = "Audit1127"
+
+[[lean_lib]]
+name = "Erdos623"
+
+[[lean_lib]]
+name = "Audit623"
+
+[[lean_lib]]
+name = "Erdos474"
+
+[[lean_lib]]
+name = "Audit474"

@@ -1,0 +1,796 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[top=0.85in,bottom=0.85in,left=0.92in,right=0.92in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={A Unified First-Order ZFC, Constructibility, and Forcing Framework in Lean 4: Three Formalized Independence Results from Erdos's Combinatorial Set Theory},
+  pdfauthor={Chucheng Xiang}
+]{hyperref}
+
+\setlength{\emergencystretch}{3em}
+\let\origunderscore\_
+\renewcommand{\_}{\origunderscore\allowbreak}
+\newcommand{\slb}{/\allowbreak}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZFC}{\mathsf{ZFC}}
+\newcommand{\CH}{\mathsf{CH}}
+\newcommand{\MC}{\mathsf{MC}}
+\newcommand{\LZFC}{\mathcal{L}_{\ZFC}}
+\newcommand{\Con}{\operatorname{Con}}
+\newcommand{\Def}{\operatorname{Def}}
+\newcommand{\Add}{\operatorname{Add}}
+\newcommand{\Col}{\operatorname{Col}}
+\newcommand{\FS}{\mathsf{FS}}
+\newcommand{\Fr}{\mathsf{Fr}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\cf}{\operatorname{cf}}
+\newcommand{\dom}{\operatorname{dom}}
+\newcommand{\ran}{\operatorname{ran}}
+
+\title{\bfseries A Unified First-Order \texorpdfstring{$\ZFC$}{ZFC}, Constructibility, and Forcing Framework in Lean~4:\\
+Three Formalized Independence Results from Erd\H{o}s's Combinatorial Set Theory}
+
+\author{Chucheng Xiang\thanks{Email: \texttt{xcc2020@mail.ustc.edu.cn}; ORCID: \href{https://orcid.org/0009-0000-3310-5528}{0009-0000-3310-5528}. Accompanying Lean~4 formalization, reproduction scripts, and release artifacts: \url{https://github.com/xccElephant/zfc-forcing-lean}.}}
+
+\date{December 7, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, axiom-free Lean~4 (\code{v4.36.0} / Mathlib \code{v4.36.0}) formalization architecture for first-order set theory, G\"odel's constructible universe $L$, countable-model set forcing, and measurable-cardinal combinatorics, together with three end-to-end formalized independence theorems from Paul Erd\H{o}s's combinatorial set theory:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{Erd\H{o}s Problem \#1127 (unconditional $\ZFC$ independence):} partitioning Euclidean space $\R^n$ ($n \ge 1$) into countably many subsets each having all pairwise distances distinct is equivalent to $\CH$ (Erd\H{o}s--Kakutani 1943, Davies 1972, Kunen 1987) and hence unconditionally independent of $\ZFC$ via $L$ and c.c.c.\ Cohen forcing $\Add(\omega, \omega_2)$.
+  \item \textbf{Erd\H{o}s Problem \#623 (relative independence from $\Con(\ZFC + \MC)$):} the existence of an infinite free subset for every finitary set mapping $f : [X]^{<\omega} \to X$ on a set $X$ of cardinality $\aleph_\omega$ fails in $L$ (Koepke 1984) and holds in a Prikry plus Levy-collapse product extension of a model with a measurable cardinal (Koepke 1984, Komj\'ath 1988).
+  \item \textbf{Erd\H{o}s Problem \#474 (relative independence from $\Con(\ZFC + \MC)$):} the negative square-bracket partition relation $2^{\aleph_0} \not\to [\aleph_1]^2_3$ holds under $\CH$ and hence in $L$ (Erd\H{o}s 1954, Erd\H{o}s--Hajnal--Rado 1965), while its negation $2^{\aleph_0} \to [\aleph_1]^2_3$ holds in Shelah's (1988) two-step forcing extension starting from a measurable cardinal.
+\end{enumerate}
+None of these formalizations stops at an object-level equivalence or postulates metamathematical axioms. Each case study establishes (1)~the native Mathlib combinatorial or geometric equivalences, (2)~the consistency of first-order $\ZFC$ witnessed by Mathlib's cumulative hierarchy \code{ZFSet.\{0\}} together with exact faithfulness biconditionals $(\code{ZFSet.\{0\}} \models \varphi) \leftrightarrow \text{NativeStatement}$, and (3)~complete two-sided first-order non-provability, non-refutability, and relative consistency.
+
+Across the three standalone formalizations ($116$ Lean files totaling $148{,}171$ raw lines of code), a reusable $16$-module core ($20{,}491$ LOC) covering internal set theory, G\"odel's $L$ with the Condensation Lemma, and the Kunen forcing engine is shared verbatim modulo namespace prefix, alongside a shared $2{,}515$-LOC measurable-cardinal, normal-ultrafilter, and Rowbottom partition module used by both \#623 and \#474 ($104{,}801$ LOC across $83$ files after whole-module deduplication; approximately $99{,}100$ effective unique LOC). Every flagship theorem compiles under \code{lake --wfail build}, passes independent \code{StatementAudit} checks and fresh transitive kernel replay via \code{leanchecker --fresh}, and depends exclusively on Lean's three standard axioms \code{[propext, Classical.choice, Quot.sound]}. This paper makes no claim of new mathematical theorems in $\ZFC$; its contribution is the unified machine-checked formalization architecture and verified end-to-end proofs of these three classical independence results.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 03E35, 03E40, 03E45, 03E55, 03E02, 68V20.\\
+\noindent\textbf{Keywords:} Lean~4, Mathlib, first-order ZFC, G\"odel's constructible universe, set forcing, Prikry forcing, measurable cardinals, independence proofs, Erd\H{o}s problems.
+
+% =============================================================================
+\section{Introduction and Scope}
+\label{sec:intro}
+
+Establishing the independence of a mathematical statement $P$ from Zermelo--Fraenkel set theory with the Axiom of Choice ($\ZFC$) is inherently a \emph{metamathematical} task. In an interactive theorem prover based on dependent type theory such as Lean~4, proving an object-level biconditional such as $P \leftrightarrow \CH$ inside Lean's ambient logic does \emph{not} establish that $P$ is independent of $\ZFC$: it merely equates the ambient truth value of $P$ with that of $\CH$ inside Lean's type universe. A genuine, audit-grade formalization of independence from $\ZFC$ must instead accomplish four distinct stages:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em,itemsep=2pt]
+  \item \textbf{Concrete first-order syntax:} define the pure first-order language $\LZFC = \{\in\}$ and the first-order theory $\ZFC$ (including the full first-order Separation and Replacement axiom schemas) as explicit syntactic objects.
+  \item \textbf{Syntactic encodings:} formulate the target statement $P$ (and any large-cardinal hypothesis such as the existence of a measurable cardinal $\MC$) as concrete first-order sentences $\varphi_P, \varphi_{\MC}$ in $\LZFC$.
+  \item \textbf{Non-vacuity and semantic faithfulness:} prove that Mathlib's cumulative hierarchy \code{ZFSet.\{0\}} satisfies $\ZFC$ (witnessing $\Con(\ZFC)$) and satisfies the exact biconditional $(\code{ZFSet.\{0\}} \models \varphi_P) \leftrightarrow P_{\mathrm{native}}$ (and similarly for $\varphi_{\MC}$), guaranteeing that the syntactic encoding neither drops hypotheses, confuses de Bruijn variables, nor quantifies vacuously.
+  \item \textbf{Two-sided model constructions:} construct genuine first-order models $M_+, M_- \models \ZFC$ via inner models (such as G\"odel's constructible universe $L^M$) and generic forcing extensions ($M[G]$ or two-step extensions $M[H][G]$), establishing relative consistency in both directions and concluding $\neg(\ZFC \models \varphi_P)$ and $\neg(\ZFC \models \neg\varphi_P)$.
+\end{enumerate}
+
+This paper documents a unified Lean~4 formalization architecture executing Stages~(1)--(4) end-to-end and presents its instantiation across three landmark independence theorems from Paul Erd\H{o}s's combinatorial set theory: Erd\H{o}s Problems \#1127, \#623, and \#474. Together, these three case studies exercise a wide cross-section of modern set-theoretic techniques inside a single Lean~4 / Mathlib codebase:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Internal Euclidean geometry and c.c.c.\ Cohen forcing (\#1127):} constructing Dedekind-complete ordered fields inside arbitrary $N \models \ZFC$, executing Kunen's $\omega_1$-recursion over countable Euclidean subfields and affine/spherical loci inside $L^M$, and combining the internal $\Delta$-system lemma with $\Add(\omega, \omega_2)$ forcing.
+  \item \textbf{Singular-cardinal combinatorics, Prikry forcing, and Levy collapse products (\#623):} extracting normal ultrafilters on a measurable cardinal $\kappa$, formalizing Rowbottom's partition theorem and Prikry forcing (changing $\cf(\kappa)$ to $\omega$ without collapsing cardinals), collapsing the intervals between Prikry points via an Easton/Levy product, and carrying out Koepke's No-Tail Lemma, forcing homogeneity, and ground-model backward recursion.
+  \item \textbf{Two-step iterated forcing and square-bracket partition relations (\#474):} formalizing Shelah's (1988) construction~\cite{Sh88} combining a $\kappa$-closed preliminary forcing $\PP_{\mathrm{prelim}}$ that builds a length-$\kappa$ clean Shelah iteration $\bar{Q}_\kappa$ (using measurable-cardinal indiscernibles to catch every $P_\kappa$-name for a $3$-coloring at a square-bracket stage) with a second-step $\omega_1$-c.c.\ forcing $P_\kappa$ producing $2^{\aleph_0} \ge \kappa$ and $2^{\aleph_0} \to [\aleph_1]^2_3$.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Overview of the three verified Lean~4 independence formalizations (all on Lean~\code{v4.36.0} / Mathlib~\code{v4.36.0}, zero \code{sorry}, zero custom axioms, \code{leanchecker --fresh} verified).}
+\label{tab:overview}
+\renewcommand{\arraystretch}{1.16}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.95cm}>{\raggedright\arraybackslash}p{2.85cm}>{\raggedright\arraybackslash}p{1.95cm}>{\raggedright\arraybackslash}p{2.45cm}>{\raggedright\arraybackslash}p{2.45cm}>{\raggedleft\arraybackslash}p{1.75cm}@{}}
+\toprule
+Problem & Statement & Consistency Hypothesis & Positive Model ($M \models \varphi$) & Negative Model ($M \models \neg\varphi$) & Files / LOC \\
+\midrule
+\textbf{Erd\H{o}s \#1127}~\cite{ErKa43,Da72,Ku87} & Countable distinct-distance partition of $\R^n$ ($n \ge 1$) & Unconditional ($\Con(\ZFC)$) & $L^M \models \ZFC + \CH$ + internal Kunen & Cohen $\Add(\omega,\omega_2)$ + internal Davies & $36$ / $46{,}670$ \\
+\textbf{Erd\H{o}s \#623}~\cite{EH58,Ko84,Kom88} & Every $f : [\aleph_\omega]^{<\omega} \to \aleph_\omega$ has an infinite free set & $\Con(\ZFC + \MC)$ & Prikry + Levy collapse product (Koepke) & $L^M$ + Condensation (Koepke Thm.~2.1) & $38$ / $50{,}982$ \\
+\textbf{Erd\H{o}s \#474}~\cite{Er54,EHR65,Sh88} & $2^{\aleph_0} \not\to [\aleph_1]^2_3$ ($3$-coloring of $[\R]^2$) & $\Con(\ZFC + \MC)$ & $L^M \models \ZFC + \CH$ + internal EHR & Shelah~\cite{Sh88} \S 2 two-step forcing & $42$ / $50{,}519$ \\
+\midrule
+\textbf{Combined} & \multicolumn{4}{>{\raggedright\arraybackslash}p{10.2cm}}{Raw sum across $3$ standalone formalizations ($16$ universal core + $1$ MC module shared)} & $116$ / $148{,}171$ \\
+\textbf{Deduplicated} & \multicolumn{4}{>{\raggedright\arraybackslash}p{10.2cm}}{After whole-module factoring of the $17$ shared core modules ($\approx 99{,}100$ unique LOC)} & $83$ / $104{,}801$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Honest Scope, Attribution, and Trust Boundary}
+\label{sec:scope}
+
+We state the exact scope and limitations of this work explicitly:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{No new mathematical theorems in $\ZFC$ are claimed.} Every mathematical independence theorem formalized here is a classical, peer-reviewed result of Erd\H{o}s, Kakutani, Davies, Kunen, G\"odel, Cohen, Hajnal, Rado, Koepke, Komj\'ath, Prikry, Rowbottom, and Shelah~\cite{Go38,ErKa43,Er54,EH58,Co63,EHR65,Pr70,Ro71,Da72,Ko84,Ku87,Kom88,Sh88}. Our contribution is the unified Lean~4 formalization architecture, the verified semantic faithfulness bridges to Mathlib, and the complete machine-checked proofs.
+  \item \textbf{Exact large-cardinal hypotheses.} Erd\H{o}s \#1127 is proved unconditionally independent of $\ZFC$ (assuming only $\Con(\ZFC)$, which is itself proved unconditionally inside Lean via \code{ZFSet.\{0\}}). Erd\H{o}s \#623 and Erd\H{o}s \#474 are proved independent of $\ZFC$ \emph{relative to} $\Con(\ZFC + \MC)$, where \code{MC\_sentence} faithfully encodes the existence of a measurable cardinal. In particular, for Erd\H{o}s \#474 we formalize Shelah's refereed 1988 measurable-cardinal construction~\cite{Sh88} (Theorem~2.1), where $2^{\aleph_0} \ge \kappa$ in the final generic extension; we do \emph{not} claim unconditional $\Con(\ZFC)$ for the negative direction, do \emph{not} formalize recent unrefereed preprints seeking to weaken the large-cardinal hypothesis, and note that the narrower sub-question asking whether $2^{\aleph_0} \to [\aleph_1]^2_3$ is consistent with $2^{\aleph_0} = \aleph_2$ remains open.
+  \item \textbf{Minimal trust base.} Every flagship declaration is verified by the Lean~4.36.0 kernel and replayed from scratch in a fresh environment by \code{leanchecker --fresh}, depending strictly on Lean's three standard axioms \code{[propext, Classical.choice, Quot.sound]} and pinned Mathlib~\code{v4.36.0} (\code{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}), with zero \code{sorry}, \code{admit}, \code{native\_decide}, \code{unsafe}, \code{implemented\_by}, or custom \code{axiom} declarations.
+\end{enumerate}
+
+\subsection{Related Work in Formal Set Theory and Forcing}
+\label{sec:related}
+
+Three prior milestones in formalized set theory provide the natural point of comparison:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Paulson (Isabelle/ZF)~\cite{Paulson2003}:} formalized G\"odel's constructible universe $L$, absoluteness, the Axiom of Choice in $L$, and the relative consistency of $\mathsf{GCH}$ in Isabelle/ZF.
+  \item \textbf{Han and van Doorn (\emph{Flypitch}, Lean~3)~\cite{HanVanDoorn2020}:} formalized the independence of $\CH$ in Lean~3 using Boolean-valued models $\mathbf{V}^{\mathbb{B}}$ for forcing together with a deep embedding of first-order $\ZFC$ for unprovability.
+  \item \textbf{Gunther, Pagano, and S\'anchez Terraf (Isabelle/ZF)~\cite{GPST2020}:} formalized countable-transitive-model forcing in Isabelle/ZF, including the Fundamental Theorem of Forcing, c.c.c., the $\Delta$-system lemma, and the relative consistency of $\neg\CH$.
+\end{itemize}
+Our framework advances this line of work in Lean~4 in three directions. First, it builds directly on modern Lean~4 (\code{v4.36.0}) and Mathlib's \code{FirstOrder.Language} and \code{ZFSet} libraries~\cite{Mathlib2020}. Second, by formalizing Kunen's countable-model set forcing~\cite{Ku80} over an arbitrary countable \code{[L\_ZFC.Structure M]} satisfying \code{[M $\models$ ZFC]} (obtained from Mathlib's Downward L\"owenheim--Skolem theorem without postulating transitive $\in$-models or external well-foundedness), generic extensions \code{ForcingExt} inherit \code{Countable}, \code{Nonempty}, and \code{ZFC} automatically, enabling frictionless \emph{two-step forcing} $M \to M[H] \to M[H][G]$ and direct interoperability with $L^M$. Third, to our knowledge, this work provides the first machine-checked formalizations of Prikry forcing, Rowbottom's partition theorem for normal ultrafilters, Koepke's Prikry+Levy singular-cardinal free-subset model, internal Kunen Euclidean $\omega_1$-recursion inside $L^M$, and Shelah's~\cite{Sh88} two-step measurable-cardinal forcing for $2^{\aleph_0} \to [\aleph_1]^2_3$ in any proof assistant.
+
+% =============================================================================
+\section{Architecture of the Unified \texorpdfstring{$\ZFC$}{ZFC} and Forcing Core}
+\label{sec:architecture}
+
+Figure~\ref{fig:arch} depicts the five-layer architecture shared across all three formalizations. Every internal module is parameterized over a Lean type $M$ equipped with an $\LZFC$-structure \code{[L\_ZFC.Structure M]} and a model instance \code{[M $\models$ ZFC]}.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={rectangle, rounded corners=2.5pt, draw=black!75, thick, align=center, font=\footnotesize, minimum height=9mm, inner sep=4.5pt},
+  core/.style={box, fill=blue!7},
+  mc/.style={box, fill=teal!9},
+  cs/.style={box, fill=orange!9},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, black!70}
+]
+  \node[core, minimum width=10.8cm] (syn) at (0, 0)
+    {\textbf{Layer 1: Syntax \& Faithfulness}\\ \code{Syntax.lean}, \code{Faithfulness.lean} ($\LZFC$, $\ZFC$, \code{ZFSet.\{0\}} $\models \ZFC$, faithful sentences)};
+  \node[core, minimum width=10.8cm] (mod) at (0, -1.6)
+    {\textbf{Layer 2: Internal Set Theory (\code{Model/})}\\ \code{Definable}, \code{SetOps}, \code{Basic}, \code{Collapse}, \code{CardinalArith}, \code{Bridge}};
+  \node[core, minimum width=6.6cm] (con) at (-3.7, -3.5)
+    {\textbf{Layer 3A: G\"odel's $L$ (\code{Constructible/})}\\ \code{Realize}, \code{Def}, \code{Hierarchy}, \code{Delta0},\\ \code{Witness}, \code{WellOrderWitness}, \code{Condensation}};
+  \node[core, minimum width=6.6cm] (frc) at (3.7, -3.5)
+    {\textbf{Layer 3B: Set Forcing (\code{Forcing/})}\\ \code{Names}, \code{Engine}, \code{ZFC}, \code{Cardinals}\\ ($\PP$-names, Truth Lemma, $\kappa$-c.c., $\kappa$-closed)};
+  \node[mc, minimum width=6.6cm] (nm) at (3.7, -5.5)
+    {\textbf{Layer 4: Measurable Cardinals}\\ \code{NormalMeasure.lean} ($2{,}515$ LOC)\\ Normal ultrafilters, $\Delta$-intersections, Rowbottom};
+
+  \node[cs, minimum width=5.0cm] (cs1) at (-5.5, -8.2)
+    {\textbf{Case Study 1: \#1127}\\ \code{Geometry/}, \code{Cohen/},\\ \code{Internal/\{Reals, Davies, Kunen*\}}};
+  \node[cs, minimum width=5.0cm] (cs2) at (0, -8.2)
+    {\textbf{Case Study 2: \#623}\\ \code{Combinatorics}, \code{Forcing/Product},\\ \code{Prikry/}, \code{Collapse/*} ($11$ mods)};
+  \node[cs, minimum width=5.0cm] (cs3) at (5.5, -8.2)
+    {\textbf{Case Study 3: \#474}\\ \code{Combinatorics}, \code{Model/Erdos474M},\\ \code{Shelah88/*} ($16$ mods)};
+
+  \draw[arr] (syn.south) -- (mod.north);
+  \draw[arr] ([xshift=-2.0cm]mod.south) -- ++(0,-0.35) -| (con.north);
+  \draw[arr] ([xshift=2.0cm]mod.south) -- ++(0,-0.35) -| (frc.north);
+  \draw[arr] (frc.south) -- (nm.north);
+
+  % Clean routing from Layer 3A (Constructible) to all 3 case studies via y = -6.70 channel
+  \draw[arr] ([xshift=-1.8cm]con.south) -- ([xshift=-1.8cm]con.south |- cs1.north);
+  \draw[arr] (con.south) -- ++(0,-2.35) -| ([xshift=-1.1cm]cs2.north);
+  \draw[arr] (con.south) -- ++(0,-2.35) -| ([xshift=-1.4cm]cs3.north);
+
+  % Clean routing from Layer 3B (Forcing) to Case Study 1 (Cohen forcing) via central gap
+  \draw[arr] ([xshift=-2.2cm]frc.south) -- ++(0,-0.45) -| ([xshift=1.4cm]cs1.north);
+
+  % Clean routing from Layer 4 (NormalMeasure) to Case Studies 2 and 3 via y = -7.05 channel
+  \draw[arr] (nm.south) -- ++(0,-0.80) -| ([xshift=1.1cm]cs2.north);
+  \draw[arr] (nm.south) -- ++(0,-0.80) -| ([xshift=0.8cm]cs3.north);
+\end{tikzpicture}%
+}
+\caption{Layered architecture of the unified Lean~4 first-order $\ZFC$ and forcing framework. Blue boxes represent the $16$-module universal core ($20{,}491$ LOC, plus shared \code{Syntax}/\code{Faithfulness}/\code{Bridge} bases) reused across all three case studies; the teal box (\code{NormalMeasure.lean}, $2{,}515$ LOC) is shared between Erd\H{o}s \#623 and \#474; orange boxes denote problem-specific formalizations.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{First-Order Language \texorpdfstring{$\LZFC$}{L\_ZFC}, Axiom Schemas, and Countable Models}
+\label{sec:syntax}
+
+In \code{Syntax.lean}, we define the pure language of set theory over Mathlib's \code{FirstOrder.Language}:
+\begin{quote}\small\ttfamily
+def L\_ZFC : Language.\{0, 0\} where\\
+\hspace*{1em}Functions := fun \_ => PEmpty\\
+\hspace*{1em}Relations := fun | 2 => PUnit | \_ => PEmpty
+\end{quote}
+with binary relation symbol \code{memRel : L\_ZFC.Relations 2 := PUnit.unit} and infix membership \code{Mem x y} (written $x \in_m y$). Mathlib represents first-order formulas with $n$ bound variables as \code{L\_ZFC.BoundedFormula Empty n}. To make large first-order sentences auditable and compositional, \code{Syntax.lean} provides a verified de Bruijn combinator library with \code{@[simp]} realization lemmas:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item \textbf{Core combinators:} \code{bvar i}, \code{memF i j} ($v_i \in v_j$), \code{eqF i j} ($v_i = v_j$), bounded quantifiers \code{ballF i $\varphi$} ($\forall x \in v_i, \varphi$) and \code{bexF i $\varphi$} ($\exists x \in v_i, \varphi$), variable reindexing \code{substVars g $\varphi$}, and trailing-variable shorthands \code{z0} $= \code{Fin.last n}$, \code{z1}, \dots, \code{z6}.
+  \item \textbf{Set-theoretic predicates:} \code{subF} ($\subseteq$), \code{emptyF} ($\emptyset$), \code{pairF} ($\{a,b\}$), \code{singF} ($\{a\}$), Kuratowski ordered pairs \code{opairF} and \code{memOpairF}, functions/injections/bijections (\code{isFuncF}, \code{isInjF}, \code{isBijF}), cardinality comparisons (\code{cardLeF}, \code{cardEqF}, \code{cardLtF}), power sets (\code{isPowerSetF}), transitive sets and von Neumann ordinals (\code{isTransitiveF}, \code{isOrdinalF}, \code{isSuccOrdF}, \code{isLimitOrdF}, \code{isOmegaF}), finiteness (\code{isFiniteF}, \code{isInfiniteF}), and cardinals (\code{isCardinalF}, \code{isInfCardinalF}, \code{isSuccCardF}).
+\end{itemize}
+The first-order theory \code{ZFC : L\_ZFC.Theory} consists of the eight finite axioms
+\[
+\{\code{axExt},\; \code{axEmpty},\; \code{axPair},\; \code{axUnion},\; \code{axPower},\; \code{axInf},\; \code{axReg},\; \code{axChoice}\}
+\]
+(where \code{axChoice} asserts the existence of a Zermelo choice function for every family of nonempty sets) united with the full first-order Separation and Replacement axiom schemas:
+\begin{gather*}
+  \{\code{axSep } n \; \varphi \mid n \in \N,\; \varphi : \LZFC.\code{Formula}(\code{Fin }(n+1))\}, \\
+  \{\code{axRep } n \; \varphi \mid n \in \N,\; \varphi : \LZFC.\code{Formula}(\code{Fin }(n+2))\}.
+\end{gather*}
+Consistency is defined semantically via satisfiability, \code{Consistent T := T.IsSatisfiable}. By Mathlib's G\"odel Completeness Theorem (\code{Theory.models\_iff\_not\_satisfiable}), semantic entailment satisfies
+\[
+\code{models\_iff\_not\_consistent} : \quad (T \models^b \varphi) \;\leftrightarrow\; \neg\code{Consistent}(\code{insert }\varphi.\code{not } T).
+\]
+Using \code{axInf}, \code{axPair}, and \code{axReg}, \code{infinite\_of\_models\_ZFC} constructs a strictly $\in_m$-increasing $\N$-sequence inside any $M \models \ZFC$ to prove \code{Infinite M}. Combining this with $|\LZFC| \le \aleph_0$ and Mathlib's Downward L\"owenheim--Skolem theorem (\code{Theory.exists\_model\_card\_eq}) yields our universal forcing entry point:
+
+\begin{proposition}[Downward L\"owenheim--Skolem for $\ZFC$, \code{Syntax.lean}]
+\label{prop:dls}
+For every first-order theory $T \supseteq \ZFC$, if \code{Consistent T}, then there exists a type \code{M : Type 0} with \code{[L\_ZFC.Structure M]} satisfying \code{Nonempty M}, \code{Countable M}, and \code{M $\models$ T} (\code{exists\_countable\_model\_of\_consistent}).
+\end{proposition}
+
+\subsection{Semantic Faithfulness in Mathlib's \code{ZFSet.\{0\}}}
+\label{sec:faithfulness}
+
+Formalizing independence proofs in a deep syntactic embedding carries a notorious risk: a single misplaced de Bruijn index or vacuous universal quantifier can render an $\LZFC$-sentence trivially true or false while leaving all downstream proofs type-correct. To prevent this failure mode completely, \code{Faithfulness.lean} validates every first-order encoding against Mathlib's native cumulative hierarchy \code{ZFSet.\{u\}}:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Model of $\ZFC$:} Equip \code{ZFSet.\{u\}} with its canonical \code{L\_ZFC.Structure} (\code{x $\in_m$ y $\iff$ x $\in$ y}) and prove \code{ZFSet.\{u\} $\models$ ZFC}, immediately establishing \code{ZFC\_consistent : Consistent ZFC} with zero extra axioms.
+  \item \textbf{Predicate calibration:} Prove exact equivalence lemmas matching every syntactic formula in \code{Syntax.lean} evaluated over \code{ZFSet.\{0\}} to Mathlib's native cardinal, ordinal, real-number, and combinatorial types.
+  \item \textbf{Sentence faithfulness:} Conclude exact biconditionals tying every encoded sentence to its native Mathlib proposition:
+  {\small
+  \begin{align*}
+    \code{erdos1127\_sentence\_faithful} &: (\code{ZFSet.\{0\}} \models \code{E1127\_sentence}) \leftrightarrow \code{Erdos1127Statement}, \\
+    \code{CH\_sentence\_faithful} &: (\code{ZFSet.\{0\}} \models \code{CH\_sentence}) \leftrightarrow \code{ContinuumHypothesis}, \\
+    \code{erdos623\_sentence\_faithful} &: (\code{ZFSet.\{0\}} \models \code{E623\_sentence}) \leftrightarrow \code{Erdos623Statement.\{0\}}, \\
+    \code{erdos474\_sentence\_faithful} &: (\code{ZFSet.\{0\}} \models \code{E474\_sentence}) \leftrightarrow \code{Erdos474Statement}, \\
+    \code{MC\_sentence\_faithful} &: (\code{ZFSet.\{u\}} \models \code{MC\_sentence}) \\
+    &\qquad \leftrightarrow \code{ExistsMeasurableCardinal.\{u\}}.
+  \end{align*}}
+\end{enumerate}
+
+\subsection{Internal Set Theory Layer (\code{Model/})}
+\label{sec:model}
+
+Conducting $10^5$ lines of set theory inside an arbitrary model $M \models \ZFC$ requires ergonomic access to Separation and Replacement without manually constructing raw \code{BoundedFormula} terms at every step. The $5$-module \code{Model/} core ($5{,}707$ LOC in \#623/\#474; $5{,}580$ LOC in \#1127) provides this foundation:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item \code{Model/Definable.lean} ($645$ LOC): defines parameter-bundled definability witnesses \code{Def1 P}, \code{Def2 R}, \code{Def3 Q} (existence of an $\LZFC$-formula and parameter tuple realizing a Lean predicate on $M$, $M^2$, or $M^3$) and definable class functions \code{DefFn1 F}, \code{DefFn2 F}. Closure lemmas under Boolean connectives, bounded and unbounded quantification, composition, and ordered pairing allow downstream proofs to build complex Separation (\code{sep\_exists}), Replacement (\code{rep\_exists}), and image (\code{image\_exists}) calls compositionally in a few lines.
+  \item \code{Model/SetOps.lean} ($858$ LOC) and \code{Model/Basic.lean} ($1{,}866$ LOC; $1{,}739$ LOC in \#1127): internal set constructors (empty set, unordered/Kuratowski pair, union, intersection, difference, power set, Cartesian product, function spaces, domain/range/application/restriction), von Neumann ordinals, internal well-founded induction and transfinite recursion on ordinals, $\omega^M$, finite sets, and basic cardinality comparisons.
+  \item \code{Model/Collapse.lean} ($959$ LOC): transitive closures, Mostowski collapse of internal well-founded extensional relations, and definable Skolem hulls (\code{hullM}, \code{hullM\_closed}, \code{hullM\_minimal}, \code{hullM\_idemp}) required for Condensation in $L^M$.
+  \item \code{Model/CardinalArith.lean} ($1{,}379$ LOC): initial ordinals, cardinal successors $\kappa^+$, $\aleph_1^M$, regular cardinals, cofinality, and Hessenberg's theorem $|\kappa \times \kappa| = \kappa$ for infinite cardinals inside $M$.
+  \item \code{Model/Bridge.lean} ($1{,}286$--$3{,}848$ LOC): bridges between the semantic predicates of \code{Model/} and the syntactic sentences of \code{Syntax.lean}, sharing a common $1{,}277$-line base across all three formalizations and extending it with problem-specific bridges (such as $\aleph_\omega^M$ and internal set mappings in \#623).
+\end{itemize}
+
+\subsection{G\"odel's Constructible Universe \texorpdfstring{$L^M$}{L\^{}M} and Condensation (\code{Constructible/})}
+\label{sec:constructible}
+
+All three case studies rely on G\"odel's constructible universe $L^M$ inside an arbitrary model $M \models \ZFC$ (to witness $\CH$ in \#1127 and \#474, and to refute the $\aleph_\omega$ free-subset property in \#623). The $7$-module \code{Constructible/} core ($10{,}230$ LOC, shared across all three branches) constructs $L^M$ and proves the Condensation Lemma from scratch:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \code{Realize.lean} ($568$ LOC) and \code{Def.lean} ($2{,}203$ LOC): internal G\"odel coding of $\LZFC$-formulas as elements of $\omega^M$, internal satisfaction relation $\operatorname{Sat}^M(X, \ulcorner\varphi\urcorner, \vec{a})$ defined by internal recursion on formula length, and the definable power set operation $\Def^M(X)$.
+  \item \code{Hierarchy.lean} ($1{,}122$ LOC): internal transfinite recursion constructing $L_0^M = \emptyset$, $L_{\alpha+1}^M = \Def^M(L_\alpha^M)$, $L_\lambda^M = \bigcup_{\alpha < \lambda} L_\alpha^M$; definition of the constructible class \code{InL} and its subtype \code{LModel M}; and the \emph{L\'evy Reflection Theorem} yielding arbitrarily large limit ordinals $\beta$ reflecting any finite list of subformulas between $L_\beta^M$ and \code{InL}.
+  \item \code{Delta0.lean} ($819$ LOC), \code{Witness.lean} ($2{,}343$ LOC), and \code{WellOrderWitness.lean} ($1{,}189$ LOC): $\Delta_0$-absoluteness across transitive substructures, explicit $\Sigma_1$ formula witnesses for the $L_\alpha^M$ construction sequence, and the canonical definable well-ordering \code{LtL} ($<_L$) of $L^M$ together with its uniform syntactic witness \code{ltLF} and sequence witness \code{wolSeqWitD}.
+  \item \code{Condensation.lean} ($1{,}986$ LOC): verifies every $\ZFC$ axiom in \code{LModel M} (including Choice via \code{LtL} and Separation/Replacement via L\'evy reflection), proving \code{LModel\_models\_ZFC : LModel M $\models$ ZFC}, and combines \code{hullM} with Mostowski collapse and $\Delta_0$-absoluteness of the $L$-hierarchy to prove the \emph{Condensation Lemma} \code{condensation\_L}: every elementary substructure $H \preceq L_\beta^M$ collapses isomorphically onto some $L_\gamma^M$ with $\gamma \le \beta$.
+\end{enumerate}
+Atop \code{condensation\_L}, both \code{Erdos1127\slb Constructible\slb CH.lean} ($674$ LOC) and \code{Erdos474\slb Constructible\slb PosConsistency.lean} ($606$ LOC) prove $\mathcal{P}^L(\omega) \subseteq L_{\omega_1}^M$ (\code{powersetM\_omega\_sub\_L\_omega1}) and deduce \code{LModel\_models\_CH} ($L^M \models \code{CH\_sentence}$).
+
+\subsection{Internal Set-Forcing Engine (\code{Forcing/}) and Two-Step Composition}
+\label{sec:forcing}
+
+Our forcing core ($4$ modules, $4{,}554$ LOC) formalizes Kunen's countable-model forcing~\cite{Ku80} inside any countable nonempty model $M \models \ZFC$ equipped with an internal forcing poset $(\PP, \le_\PP, 1_\PP)$:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Names (\code{Forcing/Names.lean}, $898$ LOC):} defines internal $\PP$-names by transfinite recursion on ordinal rank inside $M$, check names $\check{x}$, the generic filter name $\dot{G}$, and canonical name constructors for pairs (\code{opairName}), unions (\code{unionName}), and power sets (\code{powerName}).
+  \item \textbf{Forcing relation and Truth Lemma (\code{Forcing/Engine.lean}, $1{,}436$ LOC):} defines the atomic forcing relations \code{ForcesEq} ($p \Vdash^* \tau = \sigma$) and \code{ForcesMem} ($p \Vdash^* \tau \in \sigma$) simultaneously by well-founded recursion on pairs of name ranks inside $M$, extends $p \Vdash^* \varphi(\vec{\tau})$ structurally to all $\LZFC$-formulas, proves the Definability Lemma (for every formula $\varphi$, $\{p \in \PP \mid p \Vdash^* \varphi(\vec{\tau})\}$ is definable in $M$), constructs the evaluation quotient \code{ForcingExt $\PP$ hG} ($M[G]$ modulo the generic equivalence relation \code{setoidG}) with membership \code{memExt}, proves the \emph{Truth Lemma} (\code{truth\_lemma}, \code{truth\_lemma\_sentence}), and verifies the ground-model embedding \code{embedG\_inj\_and\_mem}.
+  \item \textbf{$\ZFC$ in generic extensions (\code{Forcing/ZFC.lean}, $1{,}123$ LOC):} proves \code{forcingExt\_models\_ZFC : ForcingExt $\PP$ hG $\models$ ZFC}, verifying Extensionality, Empty, Pairing, Union, Power Set (via nice names), Infinity, Regularity, full Separation (\code{sepExt}), full Replacement, and Choice (via \code{choiceSepFormula} and \code{choiceIdxFormula} transferring a ground-model well-ordering of names).
+  \item \textbf{Cardinal preservation (\code{Forcing/Cardinals.lean}, $1{,}097$--$1{,}098$ LOC):} establishes ground-model absoluteness for ordinals and basic operations, internal $\kappa$-chain condition (\code{IsKappaCCM}), covering of new functions by ground-model ${<}\kappa$-sized sets (\code{kappaCC\_func\_covering}), preservation of regular cardinals and all cardinals $\ge \kappa$ (\code{kappaCC\_preserves\_regular}, \code{kappaCC\_preserves\_cardinals\_ge}), internal $\kappa$-closure (\code{IsKappaClosedM}), preservation of ${<}\kappa$-sequences and bounded subsets (\code{kappaClosed\_no\_new\_seq}, \code{kappaClosed\_no\_new\_bounded\_subset}), and preservation of all cardinals $\le \kappa$ (\code{kappaClosed\_preserves\_cardinals\_le}).
+\end{itemize}
+
+A decisive architectural advantage of countable-model set forcing over Boolean-valued models emerges in two-step constructions. Because \code{ForcingExt $\PP$ hG} is a quotient of the countable type of $\PP$-names in $M$, it automatically carries \code{Countable}, \code{Nonempty}, \code{L\_ZFC.Structure}, and \code{[ForcingExt $\PP$ hG $\models$ ZFC]} instances. Consequently, given any forcing poset $\QQ$ inside $M_1 = \code{ForcingExt }\PP\code{ hG}$, constructing the second generic extension $M_2 = M_1[G]$ requires \emph{no} separate iterated-forcing metatheory: the exact same \code{Forcing/} engine applies verbatim to $M_1$ and $\QQ$. Both Case Study~2 (Prikry $\to$ Levy product) and Case Study~3 (preliminary $\kappa$-closed forcing $\to$ $\omega_1$-c.c.\ top poset $P_\kappa$) rely directly on this two-step composability.
+
+\subsection{Shared Measurable-Cardinal and Rowbottom Layer (\code{NormalMeasure.lean})}
+\label{sec:normal-measure}
+
+Both Erd\H{o}s \#623 and Erd\H{o}s \#474 require a measurable cardinal $\kappa$ in the ground model $M$. The $2{,}515$-LOC module \code{NormalMeasure.lean} is shared verbatim between \code{Erdos623\slash Prikry\slash NormalMeasure.lean} and \code{Erdos474\slash Shelah88\slash NormalMeasure.lean} (only $4$ lines differ: one import, the namespace open/close, and one docstring comment). Inside any $M \models \ZFC$ containing a $\kappa$-complete nonprincipal ultrafilter on an uncountable cardinal $\kappa$, it proves:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Strong inaccessibility:} \code{measurable\_isStronglyInaccessible} proves that $\kappa$ is regular and strong limit inside $M$.
+  \item \textbf{Normal ultrafilters:} minimizing the identity-exceeding functions $f : \kappa \to \kappa$ in the ultrapower order $<_U$ yields a \emph{normal} ultrafilter $U$ (\code{exists\_normal\_ultrafilter}), closed under diagonal intersections (\code{diagInter\_mem\_normal}) and concentrating on strongly inaccessible cardinals below $\kappa$ (\code{inacc\_mem\_normal}).
+  \item \textbf{Rowbottom's partition theorem~\cite{Ro71}:} proves finite-exponent homogenization (\code{rowbottom\_fin\_hom}: every $F : [\kappa]^n \to \lambda$ with $\lambda < \kappa$ has a measure-one homogeneous set $A \in U$), simultaneous homogenization across all finite exponents $n < \omega$ (\code{rowbottom\_all\_fin\_hom}), and the \emph{regressive-tail Rowbottom lemma} (\code{rowbottom\_regressive\_tail}), which powers both Koepke's backward recursion in \#623 and Shelah's Claim~2.7 indiscernible system in \#474.
+\end{enumerate}
+
+% =============================================================================
+\section{Case Study 1: Erd\H{o}s Problem \#1127 (Unconditional Independence)}
+\label{sec:cs1}
+
+\subsection{Problem Statement and Native Mathlib Equivalence with \texorpdfstring{$\CH$}{CH}}
+
+Erd\H{o}s Problem \#1127 asks whether Euclidean space $\R^n$ ($n \ge 1$) can be partitioned into countably many subsets each having all pairwise Euclidean distances distinct. Erd\H{o}s and Kakutani~\cite{ErKa43} proved the equivalence with $\CH$ for $n = 1$, Davies~\cite{Da72} proved it for $n = 2$, and Kunen~\cite{Ku87} proved it for all $n \ge 1$. Combined with G\"odel~\cite{Go38} and Cohen~\cite{Co63}, Erd\H{o}s \#1127 is unconditionally independent of $\ZFC$.
+
+In \code{Erdos1127/Geometry.lean} ($1{,}879$ LOC) and \code{Erdos1127/Geometry/Locus.lean} ($2{,}011$ LOC), we define the native Mathlib statement directly over \code{EuclideanSpace $\R$ (Fin n)} with its standard $L^2$ metric \code{dist} (explicitly verified equal to $\sqrt{\sum_i (x_i - y_i)^2}$):
+\begin{quote}\small\ttfamily
+def DistinctPairwiseDistances \{n : $\N$\} (S : Set (EuclideanSpace $\R$ (Fin n))) : Prop :=\\
+\hspace*{1em}$\forall$ x $\in$ S, $\forall$ y $\in$ S, $\forall$ u $\in$ S, $\forall$ v $\in$ S, x $\neq$ y $\to$ u $\neq$ v $\to$ dist x y = dist u v $\to$\\
+\hspace*{2em}(x = u $\wedge$ y = v) $\vee$ (x = v $\wedge$ y = u)\\
+def Erdos1127Dim (n : $\N$) : Prop :=\\
+\hspace*{1em}$\exists$ c : EuclideanSpace $\R$ (Fin n) $\to$ $\N$, $\forall$ k : $\N$, DistinctPairwiseDistances \{x | c x = k\}\\
+def Erdos1127Statement : Prop := $\forall$ n : $\N$, 1 $\le$ n $\to$ Erdos1127Dim n
+\end{quote}
+The definition excludes degenerate self-distances ($x \neq y$, $u \neq v$), excludes isosceles triangles, and is proved equivalent both to pairwise-disjoint countable partitions (\code{erdos1127Dim\_iff\_partition}) and to arbitrary countable covers (\code{erdos1127Dim\_iff\_cover}).
+
+\paragraph{Necessity ($\text{Erdos1127Dim } n \to \CH$).}
+Embedding $\R \hookrightarrow \R^n$ along the first coordinate reduces arbitrary $n \ge 1$ to $n = 1$. If $|\R| \ge \aleph_2$, we select a $\Q$-linearly independent subset $B \subset \R$ of size $\aleph_2$ and inspect pairs $(b, b + q)$ for $b \in B$ and $q \in \Q \setminus \{0\}$ (or two-parameter sums $b_\alpha + c_\beta$): by the pigeonhole principle across $\aleph_0$ colors, two distinct pairs receive the same color and share the same distance, contradicting \code{DistinctPairwiseDistances}.
+
+\paragraph{Sufficiency ($\CH \to \text{Erdos1127Dim } n$).}
+Following Kunen~\cite{Ku87}, we formalize a transfinite $\omega_1$-recursion over countable \emph{small-ball-rich} subfields $K_\alpha \subset \R$ closed under square roots of positive elements, equipped with partial colorings $c_\alpha : K_\alpha^n \to \N$ (\code{SmallBallRich}, \code{Stage}, \code{StageExtends}). At each successor step $\alpha \mapsto \alpha + 1$, adjoining the coordinates of the $\alpha$-th point $p_\alpha \in \R^n$ generates a countable extension field $K_{\alpha+1} \supset K_\alpha$. The core geometric obstruction is that any new point $x \in K_{\alpha+1}^n \setminus K_\alpha^n$ can conflict with existing color classes via two types of algebraic loci over $K_\alpha$: perpendicular bisector hyperplanes $\{z \mid \|z - a\|^2 = \|z - b\|^2\}$ and spheres $\{z \mid \|z - a\|^2 = r^2\}$. Using Gram--Schmidt orthonormalization and rational stereographic parametrization of spheres in \code{Geometry/Locus.lean}, we prove that every nonempty open ball in $K_{\alpha+1}^n$ avoids any finite union of proper loci and preserves \code{SmallBallRich}, permitting an $\omega$-step greedy coloring of the countable layer $K_{\alpha+1}^n \setminus K_\alpha^n$. Taking the union over $\alpha < \omega_1$ yields \code{CH\_imp\_erdos1127Dim}, \code{erdos1127Dim\_iff\_CH} for all $n \ge 1$, and \code{erdos1127\_iff\_CH}.
+
+\subsection{First-Order Encoding, Internal Reals, and Internal Kunen Recursion}
+
+In \code{Erdos1127/Syntax.lean} ($674$ LOC), \code{E1127\_sentence} quantifies universally over every Dedekind-complete ordered field $(R, +, \cdot, \le, 0, 1)$ (\code{isCompleteOrderedFieldF}) and every nonzero natural number $\mathrm{dim} \in \omega \setminus \{0\}$, asserting the existence of a coloring $c : R^{\mathrm{dim}} \to \omega$ whose fibers have all pairwise squared Euclidean distances distinct (encoded via the finite cumulative sum-of-squares sequence \code{isSqDistSeqF} and \code{sqDistEqF}).
+
+To ensure non-vacuity inside arbitrary $N \models \ZFC$ and exact faithfulness in \code{ZFSet.\{0\}}, \code{Internal/Reals.lean} ($1{,}892$ LOC) and \code{Internal/RealModel.lean} ($2{,}572$ LOC) carry out the complete internal Landau--Dedekind construction of $\R^N$ (\code{realFieldM N}), prove $|F.R| = |\mathcal{P}(\omega)|$ inside $N$ for any internal complete ordered field $F$, and establish order-preserving field isomorphism uniqueness in \code{ZFSet.\{0\}}, proving \code{erdos1127\_sentence\_faithful} and \code{CH\_sentence\_faithful} in \code{Erdos1127/Faithfulness.lean} ($2{,}317$ LOC).
+
+\paragraph{Direction 1: Positive consistency via $L^M$ and internal Kunen.}
+Rather than arguing only at the metalevel, we internalize Kunen's entire $\omega_1$-recursion inside any $N \models \ZFC + \CH$ over any internal complete ordered field $F$ and internal dimension $\mathrm{dim} \in \omega^N \setminus \{0\}$ across six modules ($10{,}997$ LOC):
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item \code{Internal/\allowbreak KunenAlgebra.lean} ($2{,}280$ LOC): internal countable subfields closed under algebraic and square-root operations, vector spaces $K^{\mathrm{dim}}$, inner products, and squared distances.
+  \item \code{Internal/\allowbreak KunenGramSchmidt.lean} ($1{,}281$ LOC): internal Gram--Schmidt orthonormalization of linearly independent finite tuples inside $F^{\mathrm{dim}}$.
+  \item \code{Internal/\allowbreak KunenLocus.lean} ($3{,}699$ LOC): internal affine/spherical loci, stereographic genericity, and \code{exists\_non\_isosceles\_tripleM}.
+  \item \code{Internal/\allowbreak KunenStage.lean} ($1{,}432$ LOC), \code{Internal/\allowbreak KunenSucc.lean} ($1{,}660$ LOC), and \code{Internal/\allowbreak Kunen.lean} ($645$ LOC): internal small-ball-rich stages, successor extension, limit union (\code{limitStageM}), and transfinite $\omega_1^N$-recursion proving \code{CH\_imp\_models\_E1127}.
+\end{itemize}
+Instantiating $N = \code{LModel M}$ via \code{LModel\_models\_CH} gives \code{LModel\_models\_E1127}, \code{erdos1127\_consistent\_pos}, and unconditional \code{erdos1127\_not\_refutable}.
+
+\paragraph{Direction 2: Negative consistency via Cohen forcing and internal Davies.}
+In \code{Cohen/DeltaSystem.lean} ($686$ LOC) and \code{Cohen/CohenForcing.lean} ($643$ LOC), we prove the internal $\Delta$-system lemma (\code{delta\_system\_lemma}) for uncountable families of finite sets inside $M \models \ZFC$, define the Cohen poset $\Add(\omega, \omega_2)^M$ of finite partial functions $\omega_2^M \times \omega^M \rightharpoonup 2$, prove that it satisfies the countable chain condition (\code{cohenPoset\_ccc}), and deduce \code{cohen\_models\_not\_CH : ForcingExt (cohenPoset M) hG $\models$ $\sim$CH\_sentence} (since c.c.c.\ preserves $\omega_1^M$ and $\omega_2^M$ while adding $\omega_2^M$ distinct subsets of $\omega$). Finally, \code{Internal/Davies.lean} ($362$ LOC) internalizes the Erd\H{o}s--Kakutani / Davies necessity proof inside any $N \models \ZFC$ (\code{models\_E1127\_imp\_CH}), yielding \code{models\_E1127\_iff\_CH}, \code{erdos1127\_consistent\_neg}, and unconditional \code{erdos1127\_not\_provable}.
+
+\begin{theorem}[Flagship Theorems of Case Study~1, \code{Erdos1127/Main.lean}]
+All of the following theorems are verified in Lean~4 using only \code{[propext, Classical.choice, Quot.sound]}:
+{\small
+\begin{align*}
+  \code{erdos1127\_iff\_CH} &: \code{Erdos1127Statement} \leftrightarrow \code{ContinuumHypothesis}, \\
+  \code{erdos1127\_sentence\_faithful} &: (\code{ZFSet.\{0\}} \models \code{E1127\_sentence}) \leftrightarrow \code{Erdos1127Statement}, \\
+  \code{models\_E1127\_iff\_CH} &: [N \models \ZFC] \to \\
+  &\qquad ((N \models \code{E1127\_sentence}) \leftrightarrow (N \models \code{CH\_sentence})), \\
+  \code{erdos1127\_relative\_consistency} &: \code{Consistent }\ZFC \to \code{Consistent}(\code{insert E1127\_sentence }\ZFC) \\
+  &\qquad \wedge\; \code{Consistent}(\code{insert }(\sim\code{E1127\_sentence})\,\ZFC), \\
+  \code{erdos1127\_independent} &: \neg(\ZFC \models^b \code{E1127\_sentence}) \;\wedge\; \neg(\ZFC \models^b \sim\code{E1127\_sentence}).
+\end{align*}}
+\end{theorem}
+
+% =============================================================================
+\section{Case Study 2: Erd\H{o}s Problem \#623 (Free Subsets on \texorpdfstring{$\aleph_\omega$}{aleph\_omega})}
+\label{sec:cs2}
+
+\subsection{Problem Statement, Object-Level Equivalences, and Faithfulness}
+
+Proposed by Erd\H{o}s and Hajnal~\cite{Er58,EH58}, Erd\H{o}s Problem \#623 asks whether for every set $X$ of singular cardinality $\aleph_\omega$ and every finitary set mapping $f : [X]^{<\omega} \to X$ with $f(A) \notin A$, there exists an infinite \emph{free} subset $Y \subseteq X$ (meaning $f(B) \notin Y$ for every finite $B \subseteq Y$). By Kuratowski's theorem, the analogous statement fails at every finite aleph $\aleph_n$ ($n < \omega$). At the singular cardinal $\aleph_\omega$, however, Koepke~\cite{Ko84} proved that the equivalent countable-algebra free-subset property $\Fr(\aleph_\omega, \aleph_0, \aleph_0)$ is false in G\"odel's $L$ and consistent relative to a measurable cardinal (and Komj\'ath~\cite{Kom88} connected single-function set mappings with $\Fr(\aleph_\omega, \aleph_0, \aleph_0)$).
+
+In \code{Erdos623/Combinatorics.lean} ($1{,}255$ LOC), we formalize:
+\begin{quote}\small\ttfamily
+def Erdos623Statement.\{u\} : Prop :=\\
+\hspace*{1em}$\forall$ (X : Type u), Cardinal.mk X = Cardinal.aleph Ordinal.omega0 $\to$\\
+\hspace*{2em}$\forall$ (f : Finset X $\to$ X), ($\forall$ A : Finset X, f A $\notin$ A) $\to$\\
+\hspace*{2em}$\exists$ Y : Set X, Set.Infinite Y $\wedge$ $\forall$ (B : Finset X), ($\uparrow$B : Set X) $\subseteq$ Y $\to$ f B $\notin$ Y
+\end{quote}
+together with the set-mapping property \code{FS $\kappa$ $\lambda$ $\mu$}, the countable-language algebra property \code{Fr $\kappa$ $\lambda$ $\mu$}, and Koepke's partition principle \code{StarProperty}, proving:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item \code{erdos623\_iff\_FS1} ($\code{Erdos623Statement} \leftrightarrow \FS(\aleph_\omega, 1, \aleph_0)$), \code{FS1\_iff\_FSOmega}, \code{FS\_iff\_Fr}, and \code{erdos623\_iff\_FrOmega} ($\code{Erdos623Statement} \leftrightarrow \Fr(\aleph_\omega, \aleph_0, \aleph_0)$);
+  \item \code{kuratowski\_counterexample} and \code{not\_FS1\_aleph\_nat} ($\neg\FS(\aleph_n, 1, \aleph_0)$ for every $n : \N$);
+  \item \code{starProperty\_implies\_erdos623}: Koepke's partition property implies \code{Erdos623Statement}.
+\end{itemize}
+In \code{Erdos623/Syntax.lean} ($518$ LOC) and \code{Erdos623/Faithfulness.lean} ($1{,}421$ LOC), we define \code{isAlephOmegaF} (uniquely characterizing $\aleph_\omega$ as the supremum of the $\omega$-sequence starting at $\omega$ and taking cardinal successors), \code{E623\_sentence}, and \code{MC\_sentence}, and prove \code{erdos623\_sentence\_faithful} and \code{MC\_sentence\_faithful}.
+
+\subsection{Direction 1: Unprovability from \texorpdfstring{$\ZFC$}{ZFC} via G\"odel's \texorpdfstring{$L$}{L}}
+
+In \code{Erdos623/Constructible/NegConsistency.lean} ($1{,}174$ LOC), we formalize Koepke~\cite{Ko84} Theorem~2.1 inside $L^M$: for each finite subset $A \subset \aleph_\omega^{L^M}$, consider the Skolem hull $H(A)$ inside $L_{\aleph_\omega}^M$ and its Mostowski collapse onto some countable level $L_\gamma^M$ ($\gamma < \omega_1^M$) guaranteed by \code{condensation\_L}. Coding the inverse collapsing maps and canonical $<_L$-minimal witnesses into a single definable finitary set mapping $f : [\aleph_\omega^L]^{<\omega} \to \aleph_\omega^L$ ensures that any infinite subset $Y \subseteq \aleph_\omega^L$ has a finite subset $B \subset Y$ whose image $f(B)$ lands back inside $Y$, violating freeness. This establishes \code{LModel\_not\_models\_E623}, yielding unconditional \code{erdos623\_consistent\_neg} and \code{erdos623\_not\_provable}.
+
+\subsection{Direction 2: Unrefutability from \texorpdfstring{$\Con(\ZFC + \MC)$}{Con(ZFC + MC)} via Prikry + Levy Collapse}
+
+To construct a model of $\ZFC + \code{E623\_sentence}$ from a countable model $M \models \ZFC + \MC$, we formalize Koepke's~\cite{Ko84} two-step forcing $M \to M_1 = M[G_{\mathrm{Prikry}}] \to M_2 = M_1[H_{\mathrm{Levy}}]$ across $13$ specialized modules ($18{,}442$ LOC beyond the shared core and \code{NormalMeasure.lean}):
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Prikry forcing (\code{Prikry/Prikry.lean}, $2{,}130$ LOC):} Starting from a normal ultrafilter $U$ on measurable $\kappa \in M$ from \code{NormalMeasure.lean}, we define the Prikry poset of pairs $(s, A)$ where $s \in [\kappa]^{<\omega}$ is strictly increasing and $A \in U$ lies strictly above $\max s$. Using \code{rowbottom\_fin\_hom}, we prove the \emph{Prikry Lemma} (\code{prikry\_lemma}: every forcing statement is decided by a direct extension $(s, A')$ with unchanged stem $s$), deduce that Prikry forcing adds no new bounded subsets of $\kappa$ and preserves all cardinals (\code{prikry\_preserves\_cardinals}), and prove that the generic Prikry sequence $\langle \kappa_n \mid n < \omega \rangle$ is strictly increasing, cofinal in $\kappa$, and consists of $M$-strongly inaccessible cardinals (\code{prikrySeqM\_strictInc}, \code{prikrySeqM\_inacc}, \code{prikrySeqM\_cofinal}, \code{prikry\_pure\_ext\_decide\_all\_stems}).
+  \item \textbf{Product forcing and Levy collapse (\code{Forcing\slash Product.lean}, $1{,}746$ LOC; \code{Collapse\slash LevyBase.lean}, $668$ LOC; \code{Collapse\slash LevyProduct.lean}, $1{,}849$ LOC):} Inside $M_1 = M[G_{\mathrm{Prikry}}]$, we develop general product forcing and define the Levy collapse product $\PP_{\mathrm{Levy}} = \prod_{n<\omega} \Col(\kappa_n^+, {<}\kappa_{n+1})$ along the Prikry sequence. Factoring $\PP_{\mathrm{Levy}} \cong \PP_{\mathrm{head}}^{(i)} \times \PP_{\mathrm{tail}}^{(i)}$ (\code{levyProd\_factor\_iso}) into a $\kappa_i$-c.c.\ head (\code{levyHead\_isKappaICC}) and a $\kappa_i^+$-closed tail (\code{levyTail\_isKappaISuccClosed}) proves that every $\kappa_i$ and $\kappa_i^+$ is preserved while all intermediate cardinals collapse (\code{levyProd\_collapses\_between}), yielding exact shifted aleph values and $\kappa = \aleph_\omega^{M_2}$ (\code{levyProd\_aleph\_values}).
+  \item \textbf{No-Tail Lemma, Homogeneity, and Ground Recursion (\code{Collapse/KoepkeHomog.lean}, $1{,}462$ LOC; \code{GroundRecursion\{,Stage,Main\}.lean}, $5{,}196$ LOC; \code{HomogModel.lean}, $1{,}175$ LOC; \code{Prikry\{Bridge,Witness,Dense\}.lean}, $4{,}219$ LOC; \code{PosConsistency.lean}, $1{,}017$ LOC):} To verify Koepke's shifted partition property \code{ShiftedStarPropertyM} in $M_2$ (which implies \code{E623M} via \code{shiftedStarPropertyM\_implies\_E623M}), we formalize the \emph{No-Tail Lemma} (\code{levyProd\_no\_tail\_lemma}), homogeneity of the Levy collapse product (\code{HomogModel}), the ground-model backward induction (\code{koepke\_backward\_step}, \code{koepke\_stage\_step}, \code{koepke\_ground\_recursion}) powered by \code{rowbottom\_regressive\_tail}, and the Prikry--Levy dense witness transfer (\code{PrikryBridge}, \code{PrikryWitness}, \code{PrikryDense}), culminating in \code{prikry\_levy\_shiftedStarPropertyM} and \code{prikry\_levy\_models\_E623}.
+\end{enumerate}
+
+\begin{theorem}[Flagship Theorems of Case Study~2, \code{Erdos623/Main.lean}]
+All of the following theorems are verified in Lean~4 using only \code{[propext, Classical.choice, Quot.sound]}:
+{\small
+\begin{align*}
+  \code{erdos623\_iff\_FrOmega} &: \code{Erdos623Statement.\{u\}} \leftrightarrow \Fr(\aleph_\omega, \aleph_0, \aleph_0), \\
+  \code{erdos623\_sentence\_faithful} &: (\code{ZFSet.\{0\}} \models \code{E623\_sentence}) \leftrightarrow \code{Erdos623Statement.\{0\}}, \\
+  \code{MC\_sentence\_faithful} &: (\code{ZFSet.\{0\}} \models \code{MC\_sentence}) \leftrightarrow \code{ExistsMeasurableCardinal.\{0\}}, \\
+  \code{erdos623\_not\_provable} &: \neg(\ZFC \models^b \code{E623\_sentence}), \\
+  \code{erdos623\_consistent\_pos} &: \code{Consistent}(\code{insert MC\_sentence }\ZFC) \\
+  &\qquad \to \code{Consistent}(\code{insert E623\_sentence }\ZFC), \\
+  \code{erdos623\_independent} &: \code{Consistent}(\code{insert MC\_sentence }\ZFC) \to \\
+  &\qquad \neg(\ZFC \models^b \code{E623\_sentence}) \;\wedge\; \neg(\ZFC \models^b \sim\code{E623\_sentence}).
+\end{align*}}
+\end{theorem}
+
+% =============================================================================
+\section{Case Study 3: Erd\H{o}s Problem \#474 (\texorpdfstring{$2^{\aleph_0} \not\to [\aleph_1]^2_3$}{2\^{}aleph\_0 -/-> [aleph\_1]\^{}2\_3})}
+\label{sec:cs3}
+
+\subsection{Problem Statement, Object-Level Combinatorics, and Direction 1}
+
+Erd\H{o}s Problem \#474~\cite{Er54,EHR65} asks whether the unordered pairs of real numbers $[\R]^2$ can be $3$-colored so that every uncountable subset $A \subseteq \R$ realizes all three colors---in partition calculus notation, $2^{\aleph_0} \not\to [\aleph_1]^2_3$. (For $2$ colors, Sierpi\'nski and Kurepa proved $2^{\aleph_0} \not\to [\aleph_1]^2_2$ in $\ZFC$; conversely, $2^{\aleph_0} \to [\aleph_1]^2_3$ immediately implies $2^{\aleph_0} \to [\aleph_1]^2_k$ for all $k \ge 3$ by identifying colors.)
+
+In \code{Erdos474/Combinatorics.lean} ($339$ LOC), we define \code{Erdos474Statement} directly over Mathlib's unordered-pair type \code{Sym2 $\R$} (excluding diagonal pairs via $x \neq y$):
+\begin{quote}\small\ttfamily
+def Erdos474Statement : Prop :=\\
+\hspace*{1em}$\exists$ c : Sym2 $\R$ $\to$ Fin 3, $\forall$ A : Set $\R$, $\neg$ A.Countable $\to$\\
+\hspace*{2em}$\forall$ k : Fin 3, $\exists$ x $\in$ A, $\exists$ y $\in$ A, x $\neq$ y $\wedge$ c s(x, y) = k
+\end{quote}
+along with the general cardinal partition relation \code{SquareBracket} ($\theta \to [\delta]^2_{\sigma,\kappa}$), proving \code{erdos474\_iff\_symm\_fn}, \code{erdos474\_iff\_not\_squareBracket} (relating \code{Erdos474Statement} to $\neg\,\code{SquareBracket}\,(2^{\aleph_0})\,\aleph_1\,3\,2$), and Erd\H{o}s's (1954) / \cite{EHR65} Theorem~17 (\code{ch\_implies\_erdos474}: under $2^{\aleph_0} = \aleph_1$, enumerating all countably infinite subsets of $\omega_1$ in order type $\omega_1$ and coloring pairs $(\xi, \beta)$ greedily at each $\beta < \omega_1$ forces every uncountable subset to realize all $3$ colors).
+
+In \code{Erdos474\slash Syntax.lean} ($568$ LOC) and \code{Erdos474\slash Faithfulness.lean} ($1{,}550$ LOC), we encode \code{isPairs2F}, \code{isThreeF}, \code{E474\_sentence}, and \code{MC\_sentence}, and prove \code{erdos474\_sentence\_faithful} and universe-polymorphic \code{MC\_sentence\_faithful}. For Direction~1, \code{Model\slash Erdos474M.lean} ($923$ LOC) internalizes Erd\H{o}s's $\CH$ construction (\code{ch\_implies\_E474M}), and \code{Constructible\slash PosConsistency.lean} ($606$ LOC) establishes \code{LModel\_models\_CH} and \code{LModel\_models\_E474}, yielding \code{erdos474\_consistent\_pos} and unconditional \code{erdos474\_not\_refutable}.
+
+\subsection{Direction 2: Shelah's (1988) Two-Step Measurable-Cardinal Forcing}
+
+To prove the relative consistency of $2^{\aleph_0} \to [\aleph_1]^2_3$ from $\Con(\ZFC + \MC)$, we formalize Shelah's landmark construction~\cite{Sh88} (\S 2, Theorem~2.1) across $16$ specialized modules in \code{Erdos474/Shelah88/} ($21{,}796$ LOC, in addition to the shared $2{,}515$-LOC \code{NormalMeasure.lean}). Starting from a countable model $M \models \ZFC + \text{``}\kappa\text{ is measurable''}$, we build a two-step forcing extension $M \to M_1 = M[H] \to M_2 = M_1[G]$ via five interconnected components:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Measurable-cardinal indiscernibles and Claim~2.7} (\code{Indiscernibles.lean}, \code{IndiscerniblesBuild.lean}, \code{IndiscerniblesMain.lean}, $3{,}518$ LOC; \code{Claim27.lean}, $2{,}261$ LOC): Using the normal ultrafilter $U$ and \code{rowbottom\_regressive\_tail} from \code{NormalMeasure.lean}, we build indiscernible systems of subsets of $\kappa$ with respect to arbitrary coloring specifications (\code{measurable\_indiscernible\_system}). These indiscernibles supply the raw combinatorial homogeneity needed to attach a square-bracket color-omitting iterand without breaking the countable chain condition.
+  \item \textbf{Clean Shelah iterations, Fact~2.5, and $\omega_1$-c.c.} (\code{Iterand.lean}, $1{,}152$ LOC; \code{CombinatoricsM.lean}, $1{,}078$ LOC; \code{CCC.lean}, $1{,}083$ LOC; \code{Fact25.lean}, \code{Fact25Main.lean}, $3{,}357$ LOC): We define clean finite-support iterations $\bar{Q}_\alpha$ alternating Cohen coordinates with square-bracket iterands (which add uncountable subsets of $\kappa$ omitting one of three colors), formalize the finite-subset push-down lemma (\code{exists\_pushM}), and prove by transfinite induction on $\alpha$ that every clean Shelah iteration satisfies the countable chain condition (\code{ccc\_step\_limit}, \code{ccc\_step\_sb}, \code{shelahIter\_ccc}).
+  \item \textbf{Step 1: $\kappa$-closed preliminary forcing (\code{PrelimDef.lean}, $1{,}548$ LOC; \code{PrelimForcing.lean}, $1{,}239$ LOC; \code{PrelimExt.lean}, $1{,}129$ LOC):} Inside $M$, we define the preliminary poset \code{prelimPoset} whose conditions are clean Shelah iterations of length ${<}\kappa$ ordered by end-extension. We prove that \code{prelimPoset} is $\kappa$-closed (\code{prelimPoset\_kappaClosed}, hence preserves all cardinals $\le \kappa$ and adds no new ${<}\kappa$-sequences) and that extensions of arbitrarily large length and with fresh Cohen coordinates are dense (\code{prelimPoset\_dense\_ge\_ord}, \code{prelimPoset\_dense\_cohen\_above}). Forcing with a generic $H \subseteq \code{prelimPoset}$ yields in $M_1 = M[H]$ a length-$\kappa$ clean Shelah iteration $\bar{Q}_\kappa$ (\code{prelimExt\_generic\_iter}) with $\kappa$-many Cohen coordinates.
+  \item \textbf{Claim~2.6 and catching every coloring specification (\code{Claim26Alg.lean}, $1{,}375$ LOC; \code{Claim26.lean}, $667$ LOC; \code{CatchColor.lean}, $2{,}109$ LOC):} Combining \code{measurable\_indiscernible\_system} with the algebraic square-bracket stage constructor (\code{claim26\_sb\_stage}), we prove that for every $P_\kappa$-name for a $3$-coloring of $[\kappa]^2$ (coded via countable maximal antichains \code{exists\_countable\_max\_antichain} and pair-decision conditions \code{exists\_decide\_pair\_prelim}), it is dense in \code{prelimPoset} to append a square-bracket iterand catching that coloring specification at some stage $\delta < \kappa$ (\code{prelimExt\_catches\_colorSpec}).
+  \item \textbf{Step 2: $\omega_1$-c.c.\ top forcing and negation of \code{E474\_sentence} (\code{NegConsistency.lean}, $1{,}274$ LOC):} Inside $M_1$, we force with the $\omega_1$-c.c.\ top poset $P_\kappa$ of $\bar{Q}_\kappa$ to obtain $M_2 = M_1[G] \models \ZFC$. Since $P_\kappa$ is $\omega_1$-c.c., $\aleph_1$ is preserved; the $\kappa$-many Cohen coordinates ensure $2^{\aleph_0} \ge \kappa_2$ in $M_2$; and every $3$-coloring of $[\kappa_2]^2$ in $M_2$ was caught at some stage $\delta < \kappa$ in $M_1$, whose generic set yields an uncountable subset of $\kappa_2$ omitting a color (\code{forcingExt\_not\_E474OnM}). Thus $M_2 \models \sim\code{E474\_sentence}$, establishing \code{erdos474\_consistent\_neg}, \code{erdos474\_not\_provable}, and \code{erdos474\_independent}.
+\end{enumerate}
+
+\begin{theorem}[Flagship Theorems of Case Study~3, \code{Erdos474/Main.lean}]
+All of the following theorems are verified in Lean~4 using only \code{[propext, Classical.choice, Quot.sound]}:
+{\small
+\begin{align*}
+  \code{erdos474\_iff\_not\_squareBracket} &: \code{Erdos474Statement} \leftrightarrow \neg\code{SquareBracket.\{0\} }(2^{\aleph_0})\;\aleph_1\;3\;2, \\
+  \code{ch\_implies\_erdos474} &: ((2^{\aleph_0} : \code{Cardinal.\{0\}}) = \aleph_1) \to \code{Erdos474Statement}, \\
+  \code{erdos474\_sentence\_faithful} &: (\code{ZFSet.\{0\}} \models \code{E474\_sentence}) \leftrightarrow \code{Erdos474Statement}, \\
+  \code{MC\_sentence\_faithful} &: (\code{ZFSet.\{u\}} \models \code{MC\_sentence}) \leftrightarrow \code{ExistsMeasurableCardinal.\{u\}}, \\
+  \code{erdos474\_not\_refutable} &: \neg(\ZFC \models^b \sim\code{E474\_sentence}), \\
+  \code{erdos474\_consistent\_neg} &: \code{Consistent}(\code{insert MC\_sentence }\ZFC) \\
+  &\qquad \to \code{Consistent}(\code{insert }(\sim\code{E474\_sentence})\,\ZFC), \\
+  \code{erdos474\_independent} &: \code{Consistent}(\code{insert MC\_sentence }\ZFC) \to \\
+  &\qquad \neg(\ZFC \models^b \code{E474\_sentence}) \;\wedge\; \neg(\ZFC \models^b \sim\code{E474\_sentence}).
+\end{align*}}
+\end{theorem}
+
+% =============================================================================
+\section{Quantitative Analysis, Code Overlap, and Verification}
+\label{sec:quant}
+
+All three formalizations target the exact same Lean toolchain (\code{leanprover/lean4:v4.36.0}) and Mathlib commit (\code{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}, tag \code{v4.36.0}), with \code{autoImplicit = false} and \code{relaxedAutoImplicit = false} enforced in \code{lakefile.toml}. Tables~\ref{tab:loc-breakdown}--\ref{tab:verification} report exact measurements extracted directly from the pinned Lean source trees.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact verified module and LOC breakdown across the shared core and the three independence case studies (line counts measured as newline counts \code{wc -l} across every \code{.lean} file).}
+\label{tab:loc-breakdown}
+\renewcommand{\arraystretch}{1.12}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.6cm}>{\raggedright\arraybackslash}p{2.9cm}rrr@{}}
+\toprule
+Subsystem / Module Group & Reuse Scope & \multicolumn{1}{c}{\#1127} & \multicolumn{1}{c}{\#623} & \multicolumn{1}{c}{\#474} \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{A. Universal 16-Module Core (identical modulo namespace prefix and $\le 5$ docstring lines)}} \\
+\code{Model/\{Definable, SetOps, Basic, Collapse, CardinalArith\}} & All $3$ ($5$ files) & $5{,}580^*$ & $5{,}707$ & $5{,}707$ \\
+\code{Constructible/\{Realize, Def, Hierarchy, Delta0, Witness, WellOrderWitness, Condensation\}} & All $3$ ($7$ files) & $10{,}230$ & $10{,}230$ & $10{,}229$ \\
+\code{Forcing/\{Names, Engine, ZFC, Cardinals\}} & All $3$ ($4$ files) & $4{,}554$ & $4{,}554$ & $4{,}555$ \\
+\emph{Subtotal: 16-module universal core} & All $3$ ($16$ files) & $20{,}364$ & $20{,}491$ & $20{,}491$ \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{B. Shared Measurable-Cardinal Core ($4$-line diff only)}} \\
+\code{NormalMeasure.lean} (\code{Prikry/} vs.\ \code{Shelah88/}) & \#623 \& \#474 ($1$ file) & --- & $2{,}515$ & $2{,}515$ \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{C. Shared-Base / Problem-Extended Modules}} \\
+\code{Syntax.lean} ($473$--$505$ shared base lines) & All $3$ ($1$ file) & $674$ & $518$ & $568$ \\
+\code{Faithfulness.lean} ($857$--$1{,}243$ shared base lines) & All $3$ ($1$ file) & $2{,}317$ & $1{,}421$ & $1{,}550$ \\
+\code{Model/Bridge.lean} ($1{,}277$--$1{,}411$ shared base lines) & All $3$ ($1$ file) & $1{,}286$ & $3{,}848$ & $1{,}456$ \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{D. Problem-Specific Formalizations}} \\
+Object-level geometry / combinatorics & Problem-specific & $3{,}890$ ($2$) & $1{,}255$ ($1$) & $339$ ($1$) \\
+$L$-model specialization (\code{CH}, \code{NegCons}, \code{PosCons}+\code{Erdos474M}) & Problem-specific & $674$ ($1$) & $1{,}174$ ($1$) & $1{,}529$ ($2$) \\
+\#1127 Cohen forcing (\code{DeltaSystem}, \code{CohenForcing}) & \#1127 ($2$ files) & $1{,}329$ & --- & --- \\
+\#1127 Internal reals, Davies \& Kunen (\code{Internal/*}) & \#1127 ($9$ files) & $15{,}823$ & --- & --- \\
+\#623 Product, Prikry \& Levy collapse (\code{Product}, \code{Prikry}, \code{Collapse/*}) & \#623 ($13$ files) & --- & $18{,}442$ & --- \\
+\#474 Shelah~\cite{Sh88} two-step forcing (\code{Shelah88/*} excl.\ \code{NormalMeasure}) & \#474 ($16$ files) & --- & --- & $21{,}796$ \\
+Entry points \& audits (\code{Main}, root \code{.lean}, \code{StatementAudit}) & All $3$ ($3$ files) & $313$ & $298$ & $281$ \\
+\midrule
+\textbf{Total per standalone formalization} & & \textbf{$46{,}670$ ($36$)} & \textbf{$50{,}982$ ($38$)} & \textbf{$50{,}519$ ($42$)} \\
+\bottomrule
+\multicolumn{5}{@{}p{15.2cm}@{}}{\scriptsize $^*$In \#1127, \code{Model/Basic.lean} has $1{,}739$ LOC (a strict prefix of the $1{,}866$-LOC version shared identically by \#623 and \#474).}
+\end{tabular}
+\end{table}
+
+\subsection{Exact Cross-Branch Overlap and Deduplication}
+
+Normalized line-by-line diffs (normalizing only the top-level namespace prefix \code{Erdos1127} / \code{Erdos623} / \code{Erdos474}) confirm that the $16$-module universal core is genuinely shared infrastructure rather than loosely inspired code:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item $12$ of the $16$ core modules (\code{Model/SetOps}, \code{Collapse}, \code{CardinalArith}; \code{Constructible/Realize}, \code{Def}, \code{Delta0}, \code{Witness}, \code{WellOrderWitness}, \code{Condensation}; \code{Forcing/Names}, \code{Engine}, \code{ZFC}) have \textbf{$0$ differing lines} across all three branches.
+  \item $3$ modules (\code{Model/Definable}, \code{Constructible/Hierarchy}, \code{Forcing/Cardinals}) differ only by $2$--$5$ docstring comment lines.
+  \item \code{Model/Basic.lean} has $0$ differing lines between \#623 and \#474 ($1{,}866$ LOC), while \#1127 uses its $1{,}739$-LOC prefix (prior to $127$ ordinal/cardinal helper lines added for measurable-cardinal workflows).
+  \item \code{NormalMeasure.lean} ($2{,}515$ LOC) has only $4$ differing lines between \#623 and \#474 (one import line, \code{namespace}/\code{end}, and one docstring comment).
+  \item Even within the three problem-extended base files, SequenceMatcher analysis confirms heavy line-level overlap: \code{Syntax.lean} shares $473$--$505$ lines, \code{Faithfulness.lean} shares $857$ lines across all three ($1{,}243$ lines between \#623 and \#474 including \code{MC\_sentence\_faithful}), and \code{Model/Bridge.lean} shares $1{,}277$ lines across all three ($1{,}411$ between \#623 and \#474).
+\end{itemize}
+Table~\ref{tab:dedup} summarizes the exact deduplication counts: $148{,}171$ raw LOC across $116$ files reduce to $104{,}801$ LOC across $83$ files after whole-module factoring of the $17$ shared modules, and to $\approx 99{,}100$ effective unique LOC once the shared prefixes of \code{Syntax}, \code{Faithfulness}, and \code{Bridge} are factored. Thus over $43\%$ of each standalone formalization ($43.6\%$ of \#1127, $45.1\%$ of \#623, $45.5\%$ of \#474) is reusable set-theoretic infrastructure.
+
+\begin{table}[htbp]
+\centering
+\caption{Cross-branch code overlap and deduplication summary across the three standalone formalizations.}
+\label{tab:dedup}
+\renewcommand{\arraystretch}{1.14}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.6cm}rr>{\raggedright\arraybackslash}p{5.5cm}@{}}
+\toprule
+Metric & Files & LOC & Notes \\
+\midrule
+Raw sum across \#1127 + \#623 + \#474 & $116$ & $148{,}171$ & $36 + 38 + 42$ standalone files \\
+Redundant copies of $16$-module universal core ($2\times$) & $-32$ & $-40{,}855$ & \code{Model} ($5$) + \code{Constructible} ($7$) + \code{Forcing} ($4$) \\
+Redundant copy of \code{NormalMeasure.lean} ($1\times$) & $-1$ & $-2{,}515$ & Only $4$ lines differ between \#623 and \#474 \\
+\textbf{Whole-module deduplicated codebase} & \textbf{$83$} & \textbf{$104{,}801$} & Exact whole-file factoring \\
+Shared base lines inside \code{Syntax}, \code{Faithfulness}, \code{Bridge} & --- & $\approx -5{,}688$ & $2\times$ common prefixes across all $3$ branches \\
+\textbf{Effective unique Lean~4 code} & \textbf{$83$} & \textbf{$\approx 99{,}100$} & Core ($23{,}006$) + bases + $3$ case studies \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Mechanical Verification, Statement Audits, and Kernel Replay}
+
+Every formalization is verified through a uniform five-command pipeline matching the CI workflow:
+\begin{verbatim}
+lake exe cache get
+lake --wfail build
+lake env lean StatementAudit.lean
+lake env leanchecker --fresh <RootLib>
+lake env leanchecker --fresh StatementAudit
+\end{verbatim}
+Each \code{StatementAudit.lean} executes both (a)~zero-wrapper exact type checks (checking definitional equality via \code{Iff.rfl} or \code{rfl} on the native Mathlib problem definitions and direct type signatures on every flagship theorem) and (b)~\code{\#print axioms} on every audited declaration. Table~\ref{tab:verification} reports the exact cold-clone build and kernel-replay metrics. All three suites pass with exit code~$0$, zero warnings under \code{--wfail}, zero \code{sorry}/\code{admit}/\code{native\_decide}/\code{unsafe}/custom axioms, and $100\%$ clean \code{leanchecker --fresh} transitive kernel replay.
+
+\begin{table}[htbp]
+\centering
+\caption{Verified cold-clone build, axiom audit, and fresh kernel replay statistics (Lean~\code{v4.36.0}, Mathlib~\code{fc4f59e5}).}
+\label{tab:verification}
+\renewcommand{\arraystretch}{1.14}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+Case Study & \code{--wfail} Build & Audited Decls & \code{--fresh} (Root) & \code{--fresh} (Audit) & Axiom Footprint \\
+\midrule
+Erd\H{o}s \#1127 & $5{,}171$ jobs ($114\,\mathrm{s}$) & $30$ & $292\,\mathrm{s}$ (exit $0$) & $290\,\mathrm{s}$ (exit $0$) & Standard $3$ only$^\dagger$ \\
+Erd\H{o}s \#623  & $2{,}311$ jobs (clean) & $31$ & $126\,\mathrm{s}$ (exit $0$) & $127\,\mathrm{s}$ (exit $0$) & Standard $3$ only$^\dagger$ \\
+Erd\H{o}s \#474  & $3{,}665$ jobs ($131\,\mathrm{s}$) & $20$ & $177\,\mathrm{s}$ (exit $0$) & $177\,\mathrm{s}$ (exit $0$) & Standard $3$ only$^\dagger$ \\
+\bottomrule
+\multicolumn{6}{@{}p{14.5cm}@{}}{\scriptsize $^\dagger$Strictly \code{[propext, Classical.choice, Quot.sound]}; zero \code{sorry}, \code{admit}, \code{native\_decide}, or custom axioms.}
+\end{tabular}
+\end{table}
+
+\subsection{Engineering Lessons for Formal Set Theory in Lean~4}
+
+Four engineering patterns proved crucial for keeping $\sim 10^5$ lines of internal set theory tractable and maintainable in Lean~4:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Bundled definability combinators (\code{Def1}/\code{Def2}/\code{DefFn}):} Abstracting Separation and Replacement behind compositional definability witnesses in \code{Model/Definable.lean} eliminates $95\%+$ of manual de Bruijn index arithmetic while still constructing certified first-order $\LZFC$ formulas under the hood.
+  \item \textbf{Countable non-transitive models via L\"owenheim--Skolem:} Parameterizing the entire library over \code{[L\_ZFC.Structure M] [M $\models$ ZFC]} with \code{Countable M} avoids universe-level and external well-foundedness overhead and makes two-step generic extensions $M \to M[H] \to M[H][G]$ completely uniform.
+  \item \textbf{\code{ZFSet.\{0\}} faithfulness as an early gate:} Proving \code{(ZFSet.\{0\} $\models$ $\varphi$) $\leftrightarrow$ NativeStatement} before starting forcing proofs immediately detects de Bruijn swaps, missing non-degeneracy side conditions ($x \neq y$), or vacuous quantifications.
+  \item \textbf{Single-root \code{leanchecker --fresh} replay:} On Lean~\code{v4.36.0}, passing multiple root modules simultaneously to \code{leanchecker -v A B} can trigger an upstream multi-module replay crash, whereas sequential single-root invocations \code{leanchecker --fresh <RootLib>} and \code{leanchecker --fresh StatementAudit} reliably replay the entire transitive closure in CI.
+\end{enumerate}
+
+% =============================================================================
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+
+We have presented a unified, self-contained Lean~4 formalization framework for first-order $\ZFC$, G\"odel's constructible universe $L$, countable-model set forcing, and measurable-cardinal combinatorics, validated through complete, kernel-checked independence proofs of Erd\H{o}s Problems \#1127, \#623, and \#474. Together, these three formalizations demonstrate that advanced set-theoretic arguments---including internal Euclidean $\omega_1$-recursion in $L$, c.c.c.\ Cohen forcing, Prikry forcing, Levy collapse products, ground-model backward recursion, and Shelah's two-step square-bracket iteration---can be verified end-to-end inside Lean~4 atop strictly standard foundations.
+
+Three natural directions for future work emerge:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Factored shared library package:} Consolidating the $17$ shared core modules into a single \code{ZFCForcing} Lean~4 package (as detailed in the companion repository's packaging blueprint) so that new independence proofs import the core directly without duplicating files.
+  \item \textbf{Stronger $L$-model principles:} Extending \code{Constructible/} with the full Generalized Continuum Hypothesis ($\mathsf{GCH}$), Jensen's diamond principle $\diamondsuit$, and square principles $\square_\kappa$ atop the already-proved \code{condensation\_L}.
+  \item \textbf{Reusable forcing templates:} Adding general finite-support c.c.c.\ iterations (e.g.\ Martin's Axiom $\mathsf{MA} + \neg\CH$), countable-support proper forcing, and Mathias/Laver/Silver forcing templates atop the same \code{Forcing/} engine.
+\end{enumerate}
+
+% =============================================================================
+\section*{Provenance Statement}
+
+This manuscript and the accompanying Lean~4 formalizations were authored by Chucheng Xiang with substantial assistance from AI coding and mathematical reasoning tools for proof engineering, lemma decomposition, and Lean~4 implementation, under human architectural direction, mathematical review, and statement auditing. In accordance with the verification guarantees of interactive theorem proving, the mathematical validity of every formal theorem reported in this paper does not rely on any AI system: every result is independently checked from first principles by the Lean~4.36.0 kernel and replayed in a fresh environment by \code{leanchecker --fresh}, depending solely on Lean's three standard axioms \code{[propext, Classical.choice, Quot.sound]} and pinned Mathlib~\code{v4.36.0}. All underlying set-theoretic independence theorems are classical published results attributed to their original authors in the bibliography below; this work claims only the unified Lean~4 formalization and verification artifacts.
+
+% =============================================================================
+\appendix
+\section{Complete Verified Module Inventory}
+\label{app:inventory}
+
+Tables~\ref{tab:app-core} and~\ref{tab:app-cases} record the complete file-by-file module inventory and exact newline counts (\code{wc -l}) for the $17$ shared core modules and all problem-specific modules across the three case studies.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact verified inventory of the $16$ universal core modules and shared \code{NormalMeasure.lean} ($23{,}006$ LOC total in the unified superset).}
+\label{tab:app-core}
+\renewcommand{\arraystretch}{1.08}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llr>{\raggedright\arraybackslash}p{7.4cm}@{}}
+\toprule
+Layer & Module Path & LOC & Primary Contents \\
+\midrule
+\code{Model/} & \code{Definable.lean} & $645$ & \code{Def1}/\code{Def2}/\code{Def3}, \code{DefFn1}/\code{DefFn2}, \code{sep\_exists}, \code{rep\_exists} \\
+\code{Model/} & \code{SetOps.lean} & $858$ & Internal $\emptyset$, pairs, union, power set, products, functions \\
+\code{Model/} & \code{Basic.lean} & $1{,}866^*$ & Ordinals, transfinite recursion, $\omega^M$, finite sets \\
+\code{Model/} & \code{Collapse.lean} & $959$ & Transitive closure, Mostowski collapse, Skolem hull \code{hullM} \\
+\code{Model/} & \code{CardinalArith.lean} & $1{,}379$ & Cardinals, $\kappa^+$, regularity, cofinality, Hessenberg \\
+\midrule
+\code{Constructible/} & \code{Realize.lean} & $568$ & Internal formula coding and satisfaction over sets \\
+\code{Constructible/} & \code{Def.lean} & $2{,}203$ & Definable power set $\Def^M(X)$ and closure lemmas \\
+\code{Constructible/} & \code{Hierarchy.lean} & $1{,}122$ & Constructible hierarchy $L_\alpha^M$, \code{InL}, L\'evy Reflection \\
+\code{Constructible/} & \code{Delta0.lean} & $819$ & $\Delta_0$-absoluteness across transitive substructures \\
+\code{Constructible/} & \code{Witness.lean} & $2{,}343$ & $\Sigma_1$ formula witnesses for $L_\alpha^M$ sequences \\
+\code{Constructible/} & \code{WellOrderWitness.lean} & $1{,}189$ & Uniform definability of the canonical well-order $<_L$ \\
+\code{Constructible/} & \code{Condensation.lean} & $1{,}986$ & \code{LModel\_models\_ZFC} and \code{condensation\_L} \\
+\midrule
+\code{Forcing/} & \code{Names.lean} & $898$ & Internal $\PP$-names, $\check{x}$, $\dot{G}$, pair/union/power names \\
+\code{Forcing/} & \code{Engine.lean} & $1{,}436$ & \code{ForcesEq}, \code{ForcesMem}, \code{ForcingExt}, \code{truth\_lemma} \\
+\code{Forcing/} & \code{ZFC.lean} & $1{,}123$ & \code{forcingExt\_models\_ZFC} (all $\ZFC$ axioms + schemas) \\
+\code{Forcing/} & \code{Cardinals.lean} & $1{,}098$ & $\kappa$-c.c.\ and $\kappa$-closure cardinal preservation \\
+\midrule
+Measurable & \code{NormalMeasure.lean} & $2{,}515$ & Strong inaccessibility, normal ultrafilters, Rowbottom \\
+\midrule
+\textbf{Core total} & \textbf{$17$ shared modules} & \textbf{$23{,}006$} & \textbf{Universal core ($20{,}491$) + measurable layer ($2{,}515$)} \\
+\bottomrule
+\multicolumn{4}{@{}p{15.0cm}@{}}{\scriptsize $^*$\code{Erdos1127/Model/Basic.lean} is the $1{,}739$-LOC prefix; \code{Erdos474/Constructible/Hierarchy.lean} is $1{,}121$ LOC; \code{Erdos623/Forcing/Cardinals.lean} is $1{,}097$ LOC.}
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact verified inventory of all problem-specific and problem-extended modules across the three case studies ($81{,}795$ LOC across $66$ files; combined with Table~\ref{tab:app-core} gives $104{,}801$ LOC across $83$ deduplicated files).}
+\label{tab:app-cases}
+\renewcommand{\arraystretch}{1.06}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lr|lr|lr@{}}
+\toprule
+\multicolumn{2}{c|}{\textbf{Erd\H{o}s \#1127 ($20$, $26{,}306$ LOC)}} &
+\multicolumn{2}{c|}{\textbf{Erd\H{o}s \#623 ($21$, $27{,}976$ LOC)}} &
+\multicolumn{2}{c}{\textbf{Erd\H{o}s \#474 ($25$, $27{,}513$ LOC)}} \\
+Module & LOC & Module & LOC & Module & LOC \\
+\midrule
+\code{Syntax.lean} & $674$ & \code{Syntax.lean} & $518$ & \code{Syntax.lean} & $568$ \\
+\code{Faithfulness.lean} & $2{,}317$ & \code{Faithfulness.lean} & $1{,}421$ & \code{Faithfulness.lean} & $1{,}550$ \\
+\code{Model/Bridge.lean} & $1{,}286$ & \code{Model/Bridge.lean} & $3{,}848$ & \code{Model/Bridge.lean} & $1{,}456$ \\
+\code{Geometry.lean} & $1{,}879$ & \code{Combinatorics.lean} & $1{,}255$ & \code{Combinatorics.lean} & $339$ \\
+\code{Geometry/Locus.lean} & $2{,}011$ & \code{Constructible/NegCons.} & $1{,}174$ & \code{Model/Erdos474M.lean} & $923$ \\
+\code{Constructible/CH.lean} & $674$ & \code{Forcing/Product.lean} & $1{,}746$ & \code{Constructible/PosCons.} & $606$ \\
+\code{Cohen/DeltaSystem.lean} & $686$ & \code{Prikry/Prikry.lean} & $2{,}130$ & \code{Shelah88/Indiscernibles} & $1{,}588$ \\
+\code{Cohen/CohenForcing} & $643$ & \code{Collapse/LevyBase.lean} & $668$ & \code{Shelah88/Indisc.Build} & $958$ \\
+\code{Internal/Reals.lean} & $1{,}892$ & \code{Collapse/LevyProduct} & $1{,}849$ & \code{Shelah88/Indisc.Main} & $972$ \\
+\code{Internal/RealModel} & $2{,}572$ & \code{Collapse/KoepkeHomog.} & $1{,}462$ & \code{Shelah88/Claim27.lean} & $2{,}261$ \\
+\code{Internal/Davies.lean} & $362$ & \code{Collapse/GroundRec.} & $942$ & \code{Shelah88/Iterand.lean} & $1{,}152$ \\
+\code{Internal/KunenAlgebra} & $2{,}280$ & \code{Collapse/GroundRecStg.} & $1{,}083$ & \code{Shelah88/CombinatoricsM} & $1{,}078$ \\
+\code{Internal/KunenGramSch.} & $1{,}281$ & \code{Collapse/GroundRecMain} & $3{,}171$ & \code{Shelah88/CCC.lean} & $1{,}083$ \\
+\code{Internal/KunenLocus} & $3{,}699$ & \code{Collapse/HomogModel} & $1{,}175$ & \code{Shelah88/Fact25.lean} & $2{,}411$ \\
+\code{Internal/KunenStage} & $1{,}432$ & \code{Collapse/PrikryBridge} & $712$ & \code{Shelah88/Fact25Main} & $946$ \\
+\code{Internal/KunenSucc} & $1{,}660$ & \code{Collapse/PrikryWitness} & $683$ & \code{Shelah88/PrelimDef.lean} & $1{,}548$ \\
+\code{Internal/Kunen.lean} & $645$ & \code{Collapse/PrikryDense} & $2{,}824$ & \code{Shelah88/PrelimForcing} & $1{,}239$ \\
+\code{Main.lean} & $152$ & \code{Collapse/PosConsistency} & $1{,}017$ & \code{Shelah88/Claim26Alg} & $1{,}375$ \\
+\code{Erdos1127.lean} & $5$ & \code{Main.lean} & $141$ & \code{Shelah88/Claim26.lean} & $667$ \\
+\code{StatementAudit.lean} & $156$ & \code{Erdos623.lean} & $42$ & \code{Shelah88/PrelimExt.lean} & $1{,}129$ \\
+& & \code{StatementAudit.lean} & $115$ & \code{Shelah88/CatchColor} & $2{,}109$ \\
+& & & & \code{Shelah88/NegConsistency} & $1{,}274$ \\
+& & & & \code{Main.lean} & $150$ \\
+& & & & \code{Erdos474.lean} & $7$ \\
+& & & & \code{StatementAudit.lean} & $124$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =============================================================================
+\begin{thebibliography}{99}\small\setlength{\itemsep}{2pt}
+
+\bibitem{Co63}
+P.~J. Cohen,
+The independence of the continuum hypothesis,
+\emph{Proc.\ Natl.\ Acad.\ Sci.\ USA} \textbf{50} (1963), 1143--1148; II, \textbf{51} (1964), 105--110.
+
+\bibitem{Da72}
+R.~O. Davies,
+Partitioning the plane into denumerably many sets without repeated distances,
+\emph{Proc.\ Cambridge Philos.\ Soc.} \textbf{72} (1972), 179--183.
+
+\bibitem{Er54}
+P.~Erd\H{o}s,
+Some remarks on set theory.~IV,
+\emph{Michigan Math.\ J.} \textbf{2} (1953--1954), 169--173.
+\href{https://doi.org/10.1307/mmj/1028989922}{doi:10.1307/mmj/1028989922}.
+
+\bibitem{Er58}
+P.~Erd\H{o}s,
+On set-mappings,
+in \emph{Proceedings of the International Congress of Mathematicians}, 1958.
+
+\bibitem{EH58}
+P.~Erd\H{o}s and A.~Hajnal,
+On the structure of set-mappings,
+\emph{Acta Math.\ Acad.\ Sci.\ Hungar.} \textbf{9} (1958), 111--131.
+\href{https://doi.org/10.1007/BF02023868}{doi:10.1007/BF02023868}.
+
+\bibitem{EHR65}
+P.~Erd\H{o}s, A.~Hajnal, and R.~Rado,
+Partition relations for cardinal numbers,
+\emph{Acta Math.\ Acad.\ Sci.\ Hungar.} \textbf{16} (1965), 93--196.
+\href{https://doi.org/10.1007/BF01886396}{doi:10.1007/BF01886396}.
+
+\bibitem{ErKa43}
+P.~Erd\H{o}s and S.~Kakutani,
+On non-denumerable graphs,
+\emph{Bull.\ Amer.\ Math.\ Soc.} \textbf{49} (1943), 457--461.
+\href{https://doi.org/10.1090/S0002-9904-1943-07954-2}{doi:10.1090/S0002-9904-1943-07954-2}.
+
+\bibitem{Go38}
+K.~G\"odel,
+The consistency of the axiom of choice and of the generalized continuum-hypothesis,
+\emph{Proc.\ Natl.\ Acad.\ Sci.\ USA} \textbf{24} (1938), 556--557.
+
+\bibitem{GPST2020}
+E.~Gunther, M.~Pagano, and P.~S\'anchez Terraf,
+Formalization of forcing in Isabelle/ZF,
+in \emph{Automated Reasoning (IJCAR 2020)}, Lecture Notes in Computer Science \textbf{12167}, Springer, 2020, pp.~221--235.
+\href{https://doi.org/10.1007/978-3-030-51054-1_13}{doi:10.1007/978-3-030-51054-1\_13}.
+
+\bibitem{HanVanDoorn2020}
+J.~M. Han and F.~van Doorn,
+A formal proof of the independence of the continuum hypothesis,
+in \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)}, ACM, 2020, pp.~353--366.
+\href{https://doi.org/10.1145/3372885.3373826}{doi:10.1145/3372885.3373826}.
+
+\bibitem{Je03}
+T.~Jech,
+\emph{Set Theory},
+The Third Millennium Edition, revised and expanded, Springer Monographs in Mathematics, Springer, 2003.
+
+\bibitem{Ko84}
+P.~Koepke,
+The consistency strength of the free-subset property for $\omega_\omega$,
+\emph{J.\ Symbolic Logic} \textbf{49} (1984), 1198--1204.
+\href{https://doi.org/10.2307/2274272}{doi:10.2307/2274272}.
+
+\bibitem{Kom88}
+P.~Komj\'ath,
+Set mappings and almost disjoint families,
+\emph{Period.\ Math.\ Hungar.} \textbf{19} (1988), 221--228.
+
+\bibitem{Ku80}
+K.~Kunen,
+\emph{Set Theory: An Introduction to Independence Proofs},
+Studies in Logic and the Foundations of Mathematics \textbf{102}, North-Holland, 1980.
+
+\bibitem{Ku87}
+K.~Kunen,
+Partitioning Euclidean space,
+\emph{Math.\ Proc.\ Cambridge Philos.\ Soc.} \textbf{102} (1987), 379--383.
+\href{https://doi.org/10.1017/S0305004100067426}{doi:10.1017/S0305004100067426}.
+
+\bibitem{Mathlib2020}
+The mathlib Community,
+The Lean mathematical library,
+in \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)}, ACM, 2020, pp.~367--381.
+\href{https://doi.org/10.1145/3372885.3373824}{doi:10.1145/3372885.3373824}.
+
+\bibitem{Paulson2003}
+L.~C. Paulson,
+The relative consistency of the axiom of choice mechanized using Isabelle/ZF,
+\emph{LMS J.\ Comput.\ Math.} \textbf{6} (2003), 198--248.
+\href{https://doi.org/10.1112/S1461157000000449}{doi:10.1112/S1461157000000449}.
+
+\bibitem{Pr70}
+K.~L. Prikry,
+Changing measurable into accessible cardinals,
+\emph{Dissertationes Math.\ (Rozprawy Mat.)} \textbf{68} (1970), 5--55.
+
+\bibitem{Ro71}
+F.~Rowbottom,
+Some strong axioms of infinity incompatible with the axiom of constructibility,
+\emph{Ann.\ Math.\ Logic} \textbf{3} (1971), 1--44.
+\href{https://doi.org/10.1016/0003-4843(71)90009-X}{doi:10.1016/0003-4843(71)90009-X}.
+
+\bibitem{Sh88}
+S.~Shelah,
+Was Sierpi\'nski right?~I,
+\emph{Israel J.\ Math.} \textbf{62} (1988), 355--380.
+\href{https://doi.org/10.1007/BF02783304}{doi:10.1007/BF02783304}.
+
+\end{thebibliography}
+
+\end{document}

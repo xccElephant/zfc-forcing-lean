@@ -1,0 +1,65 @@
+{
+  "title": "A Unified First-Order ZFC, Constructibility, and Forcing Framework in Lean 4: Three Formalized Independence Results from Erdős's Combinatorial Set Theory",
+  "upload_type": "software",
+  "publication_date": "2026-12-07",
+  "creators": [
+    {
+      "name": "Xiang, Chucheng",
+      "orcid": "0009-0000-3310-5528"
+    }
+  ],
+  "description": "Self-contained, axiom-free Lean 4 (v4.36.0 / Mathlib v4.36.0) formalization framework for first-order ZFC, Gödel's constructible universe L with the Condensation Lemma, Kunen-style countable-model set forcing, and measurable-cardinal combinatorics (normal ultrafilters and Rowbottom's partition theorem), together with complete kernel-verified independence formalizations of three classical problems in Paul Erdős's combinatorial set theory: (1) Erdős Problem #1127 (unconditional ZFC independence of countable distinct-distance partitions of R^n, n >= 1, via L + internal Kunen omega_1-recursion and c.c.c. Cohen forcing Add(omega, omega_2)); (2) Erdős Problem #623 (ZFC independence relative to Con(ZFC + MC) of infinite free subsets for finitary set mappings on aleph_omega, via L and Prikry + Levy-collapse product forcing); and (3) Erdős Problem #474 (ZFC independence relative to Con(ZFC + MC) of 2^{aleph_0} -/-> [aleph_1]^2_3, via L + internal Erdős-Hajnal-Rado and Shelah's 1988 two-step measurable-cardinal forcing). Includes semantic faithfulness proofs in Mathlib's ZFSet.{0}, independent StatementAudit checks, fresh transitive kernel replay via leanchecker --fresh, and the companion technical preprint. Every flagship theorem depends strictly on Lean's standard axioms [propext, Classical.choice, Quot.sound].",
+  "keywords": [
+    "Lean 4",
+    "Mathlib",
+    "first-order ZFC",
+    "Gödel's constructible universe",
+    "Condensation Lemma",
+    "set forcing",
+    "Cohen forcing",
+    "Prikry forcing",
+    "Levy collapse",
+    "measurable cardinals",
+    "Rowbottom partition theorem",
+    "Shelah forcing",
+    "independence proofs",
+    "Erdős problems"
+  ],
+  "subjects": [
+    {
+      "term": "Logic (math.LO)",
+      "identifier": "https://arxiv.org/list/math.LO/recent",
+      "scheme": "url"
+    },
+    {
+      "term": "MSC 03E35: Consistency and independence results",
+      "identifier": "https://zbmath.org/classification/?q=03E35",
+      "scheme": "url"
+    },
+    {
+      "term": "MSC 03E40: Other aspects of forcing and Boolean-valued models",
+      "identifier": "https://zbmath.org/classification/?q=03E40",
+      "scheme": "url"
+    },
+    {
+      "term": "MSC 03E45: Inner models, including constructibility, ordinal definability, and core models",
+      "identifier": "https://zbmath.org/classification/?q=03E45",
+      "scheme": "url"
+    },
+    {
+      "term": "MSC 03E55: Large cardinals",
+      "identifier": "https://zbmath.org/classification/?q=03E55",
+      "scheme": "url"
+    },
+    {
+      "term": "MSC 68V20: Formalization of mathematics in connection with theorem provers",
+      "identifier": "https://zbmath.org/classification/?q=68V20",
+      "scheme": "url"
+    }
+  ],
+  "license": "Apache-2.0",
+  "access_right": "open",
+  "language": "eng",
+  "version": "1.0.0",
+  "notes": "Code and formalization scripts are released under Apache-2.0. All underlying set-theoretic independence theorems are classical published results (Erdős-Kakutani 1943, Davies 1972, Kunen 1987, Gödel 1938, Cohen 1963, Erdős-Hajnal 1958, Koepke 1984, Komjáth 1988, Erdős 1954, Erdős-Hajnal-Rado 1965, Shelah 1988). AI coding and reasoning tools assisted with Lean 4 proof engineering under human direction and auditing; soundness rests exclusively on the Lean 4.36.0 kernel, leanchecker --fresh, and [propext, Classical.choice, Quot.sound]."
+}

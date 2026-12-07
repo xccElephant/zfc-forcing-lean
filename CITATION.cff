@@ -1,0 +1,45 @@
+cff-version: 1.2.0
+message: "If you use this Lean 4 first-order ZFC, constructibility, and forcing formalization or its case studies, please cite it as below."
+type: software
+title: "zfc-forcing-lean: A Unified First-Order ZFC, Constructibility, and Forcing Framework in Lean 4 (Erdős Problems #1127, #623, and #474)"
+version: "1.0.0"
+date-released: "2026-12-07"
+license: Apache-2.0
+repository-code: "https://github.com/xccElephant/zfc-forcing-lean"
+url: "https://github.com/xccElephant/zfc-forcing-lean"
+authors:
+  - family-names: "Xiang"
+    given-names: "Chucheng"
+    email: "xcc2020@mail.ustc.edu.cn"
+    orcid: "https://orcid.org/0009-0000-3310-5528"
+keywords:
+  - "Lean 4"
+  - "Mathlib"
+  - "first-order ZFC"
+  - "Gödel's constructible universe"
+  - "set forcing"
+  - "Cohen forcing"
+  - "Prikry forcing"
+  - "measurable cardinals"
+  - "independence proofs"
+  - "Erdős problems"
+abstract: >-
+  A self-contained, axiom-free Lean 4 (v4.36.0 / Mathlib v4.36.0) formalization
+  architecture for first-order ZFC, Gödel's constructible universe L with the
+  Condensation Lemma, Kunen-style countable-model set forcing, and measurable-cardinal
+  combinatorics (normal ultrafilters and Rowbottom's partition theorem), instantiated
+  with complete kernel-verified independence proofs of Erdős Problems #1127
+  (unconditional ZFC independence), #623 (relative to Con(ZFC + MC) via Prikry and
+  Levy collapse forcing), and #474 (relative to Con(ZFC + MC) via Shelah's 1988
+  two-step forcing).
+preferred-citation:
+  type: article
+  title: "A Unified First-Order ZFC, Constructibility, and Forcing Framework in Lean 4: Three Formalized Independence Results from Erdős's Combinatorial Set Theory"
+  authors:
+    - family-names: "Xiang"
+      given-names: "Chucheng"
+      email: "xcc2020@mail.ustc.edu.cn"
+      orcid: "https://orcid.org/0009-0000-3310-5528"
+  year: 2026
+  month: 12
+  url: "https://github.com/xccElephant/zfc-forcing-lean"

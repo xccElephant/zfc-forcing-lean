@@ -42,4 +42,11 @@ preferred-citation:
       orcid: "https://orcid.org/0009-0000-3310-5528"
   year: 2026
   month: 12
-  url: "https://github.com/xccElephant/zfc-forcing-lean"
+  url: "https://aixiv.online/abs/2612.02563"
+  identifiers:
+    - type: url
+      value: "https://aixiv.online/abs/2612.02563"
+      description: "aiXiv preprint (aiXiv:2612.02563)"
+    - type: url
+      value: "https://hexagonmath.org/2612.00709v1"
+      description: "Hexagon preprint (hexagon:2612.00709v1)"

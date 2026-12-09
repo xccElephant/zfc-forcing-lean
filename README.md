@@ -7,7 +7,7 @@ A self-contained, axiom-free Lean 4 (`v4.36.0` / Mathlib `v4.36.0`) formalizatio
 3. **Erdős Problem #474 (ZFC independence relative to $\operatorname{Con}(\mathsf{ZFC} + \mathsf{MC})$)**: the negative square-bracket partition relation $2^{\aleph_0} \not\to [\aleph_1]^2_3$ holds under $\mathsf{CH}$ and hence in $L^M$ (Erdős 1954, Erdős–Hajnal–Rado 1965), while its negation $2^{\aleph_0} \to [\aleph_1]^2_3$ holds in Shelah's (1988) two-step forcing extension starting from a measurable cardinal.
 
 **Zenodo DOI:** [`doi:10.5281/zenodo.24947274`](https://doi.org/10.5281/zenodo.24947274) (Concept DOI: [`10.5281/zenodo.24947273`](https://doi.org/10.5281/zenodo.24947273) · [Zenodo Record `24947274`](https://zenodo.org/records/24947274))  
-Companion technical preprint: [`aiXiv:2612.02563`](https://aixiv.online/abs/2612.02563) · [`hexagon:2612.00709`](https://hexagonmath.org/2612.00709v1) *(submitted for moderation)* · [`paper/paper.pdf`](paper/paper.pdf) (LaTeX source in [`paper/paper.tex`](paper/paper.tex)).
+Companion technical preprint: [`aiXiv:2612.02563`](https://aixiv.online/abs/2612.02563) · [`hexagon:2612.00709`](https://hexagonmath.org/2612.00709v1) · [`paper/paper.pdf`](paper/paper.pdf) (LaTeX source in [`paper/paper.tex`](paper/paper.tex)).
 
 ---
 

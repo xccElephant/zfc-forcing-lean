@@ -2,19 +2,19 @@ cff-version: 1.2.0
 message: "If you use this Lean 4 first-order ZFC, constructibility, and forcing formalization or its case studies, please cite it as below."
 type: software
 title: "zfc-forcing-lean: A Unified First-Order ZFC, Constructibility, and Forcing Framework in Lean 4 (Erdős Problems #1127, #623, and #474)"
-version: "1.0.0"
-date-released: "2026-12-07"
+version: "1.1.0"
+date-released: "2026-12-27"
 license: Apache-2.0
 repository-code: "https://github.com/xccElephant/zfc-forcing-lean"
-url: "https://doi.org/10.5281/zenodo.24947274"
-doi: "10.5281/zenodo.24947274"
+url: "https://doi.org/10.5281/zenodo.24947273"
+doi: "10.5281/zenodo.24947273"
 identifiers:
-  - type: doi
-    value: "10.5281/zenodo.24947274"
-    description: "Zenodo archival Version DOI (v1.0.0)"
   - type: doi
     value: "10.5281/zenodo.24947273"
     description: "Zenodo Concept DOI (all versions)"
+  - type: doi
+    value: "10.5281/zenodo.24947274"
+    description: "Zenodo archival Version DOI (v1.0.0)"
 authors:
   - family-names: "Xiang"
     given-names: "Chucheng"
@@ -50,15 +50,15 @@ preferred-citation:
       orcid: "https://orcid.org/0009-0000-3310-5528"
   year: 2026
   month: 12
-  doi: "10.5281/zenodo.24947274"
-  url: "https://doi.org/10.5281/zenodo.24947274"
+  doi: "10.5281/zenodo.24947273"
+  url: "https://doi.org/10.5281/zenodo.24947273"
   identifiers:
-    - type: doi
-      value: "10.5281/zenodo.24947274"
-      description: "Zenodo Version DOI (v1.0.0)"
     - type: doi
       value: "10.5281/zenodo.24947273"
       description: "Zenodo Concept DOI (all versions)"
+    - type: doi
+      value: "10.5281/zenodo.24947274"
+      description: "Zenodo archival Version DOI (v1.0.0)"
     - type: url
       value: "https://aixiv.online/abs/2612.02563"
       description: "aiXiv preprint (aiXiv:2612.02563)"
